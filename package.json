@@ -1,0 +1,13 @@
+{
+  "name": "lottomaxgul",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial open-source Lotto Max results and statistics (Django + AngularJS)",
+  "license": "MIT",
+  "dependencies": {
+    "angular": "1.8.3",
+    "angular-route": "1.8.3",
+    "chart.js": "2.9.4",
+    "angular-chart.js": "1.1.1"
+  }
+}
