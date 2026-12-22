@@ -1,7 +1,7 @@
 # LottoMaxGUL — Guide for Claude Code
 
 An **unofficial, open-source** web page that shows Lotto Max (Canada) winning numbers and statistics.
-Talk with the user in **Korean**. Write code, comments and commit messages in English.
+Reply to the user in **English**, or in Korean when the user writes in Korean. Write code, comments and commit messages in English.
 
 Read `docs/SPEC.md` first for the full feature spec.
 
