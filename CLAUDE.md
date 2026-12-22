@@ -1,0 +1,115 @@
+# LottoMaxGUL — Guide for Claude Code
+
+An **unofficial, open-source** web page that shows Lotto Max (Canada) winning numbers and statistics.
+Talk with the user in **Korean**. Write code, comments and commit messages in English.
+
+Read `docs/SPEC.md` first for the full feature spec.
+
+## Tech stack
+
+- **Backend**: Python 3.12+, Django 5.2 LTS, Django REST Framework, SQLite (development)
+- **Frontend**: AngularJS 1.8.3 (legacy, chosen on purpose), angular-route
+- **Charts**: angular-chart.js 1.1.1 + **Chart.js 2.9.4**
+  - ⚠️ angular-chart.js 1.x only works with Chart.js **2.x**. Do not upgrade to Chart.js 3 or 4.
+- **No build tool**: npm is only used to download libraries; Django serves `node_modules` as static files.
+- **Docker**: development runs in Docker Compose (one `web` service). See "Docker" below.
+- **Data**: `lotto_max_draws.csv` from the Kaggle dataset `lottizen/canada-lottery-draw-history` (CC BY 4.0)
+
+## Directory layout (target)
+
+```
+lottomaxgul/
+├── config/                 # Django project (settings, urls)
+├── draws/                  # Django app
+│   ├── models.py           # Draw, DrawNumber
+│   ├── eras.py             # date -> number range (era)
+│   ├── stats.py            # statistics (pure functions, easy to test)
+│   ├── api/                # DRF serializers, views, urls
+│   ├── management/commands/
+│   │   ├── import_kaggle.py    # download CSV + import (safe to run repeatedly)
+│   │   └── validate_draws.py   # data validation
+│   └── tests/
+├── frontend/               # AngularJS app (index.html, app.js, views/, components/)
+├── data/raw/               # downloaded CSVs (not committed)
+├── docs/SPEC.md
+├── Dockerfile              # node stage (npm install) + python stage
+├── compose.yaml
+├── .dockerignore
+├── requirements.txt
+└── package.json
+```
+
+Static files setting:
+```python
+STATICFILES_DIRS = [
+    BASE_DIR / "frontend",
+    ("vendor", BASE_DIR / "node_modules"),
+]
+```
+
+## Data rules (important)
+
+1. **Eras (number ranges)**: Lotto Max has changed its number range twice.
+   - 2009-09-25 to 2019-05-13: 1–49 (era=49), Friday draws only
+   - 2019-05-14 to 2026-04-13: 1–50 (era=50), Tuesday and Friday draws
+   - 2026-04-14 onward: 1–52 (era=52), Tuesday and Friday draws
+   - ⚠️ After importing, **verify the boundaries against the CSV** by checking the maximum number per era. If the data disagrees, trust the data, fix the code and tell the user.
+2. **Always normalize frequency**: count of appearances ÷ number of draws in which that number could have been drawn.
+   51 and 52 could only be drawn from 2026-04-14 on, so raw counts must not be compared directly.
+3. **Store the bonus number separately**, and let an API parameter decide whether it counts in statistics (default: excluded).
+4. **MaxMillions are not in the data** (main draw only).
+5. **Imports are idempotent**: `date` is the unique key; use `update_or_create`.
+6. **Do not guess the CSV columns**: open the file first and match its structure.
+
+## Legal and display rules (show in every page footer)
+
+- Attribution (required by CC BY 4.0):
+  `Data: Lottizen (https://lottizen.com), CC BY 4.0. Winning numbers originally published by OLG, BCLC, WCLC, Loto-Québec and Atlantic Lottery.`
+- Unofficial notice: `Unofficial project. Not affiliated with or endorsed by OLG, BCLC or any lottery operator.`
+- **Do not use OLG/BCLC logos or official images.**
+- On statistics pages: `Draws are independent. Past frequency does not predict future results.`
+- **Do not scrape** OLG, BCLC or PlayNow sites (their terms prohibit it).
+- Keep secrets such as API keys and Kaggle tokens in `.env` only, and never commit them.
+
+## Docker
+
+Run everything through Docker Compose. The source folder is mounted into the container, so code changes reload immediately.
+
+```bash
+cp .env.example .env                       # add Kaggle credentials
+docker compose build
+
+# First time only (the Django project does not exist yet):
+docker compose run --rm web django-admin startproject config .
+docker compose run --rm web python manage.py startapp draws
+
+docker compose up                          # http://localhost:8000
+docker compose run --rm web python manage.py migrate
+docker compose run --rm web python manage.py import_kaggle
+docker compose run --rm web python manage.py validate_draws
+docker compose run --rm web python manage.py test
+```
+
+Notes:
+- `db.sqlite3` and `data/raw/` stay in the project folder on the host (gitignored), so they survive container rebuilds.
+- `KAGGLEHUB_CACHE` points to `data/raw/kagglehub` so downloads are kept on the host too.
+- `node_modules` comes from the image (anonymous volume). After changing `package.json`, run `docker compose build`.
+- After changing `requirements.txt`, run `docker compose build`.
+- Read settings such as `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS` from environment variables (`.env`).
+- Production setup (gunicorn, PostgreSQL, nginx) is Phase 6. Do not add it earlier.
+
+## Without Docker (optional)
+
+```bash
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+npm install
+python manage.py migrate
+python manage.py runserver
+```
+
+## How to work
+
+- Follow the phases in `docs/SPEC.md` in order, and check with the user at the end of each phase.
+- Write unit tests for the statistics logic (`stats.py`).
+- Make small, focused changes rather than one large change.
