@@ -1,0 +1,17 @@
+# Development setup. Production (gunicorn, PostgreSQL, nginx) comes in Phase 6.
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      # Optional so that build/run still work before .env is created.
+      - path: .env
+        required: false
+    volumes:
+      # Mount the source so code changes reload immediately.
+      # db.sqlite3 and data/raw live in the project folder (both gitignored).
+      - .:/app
+      # Keep the image's node_modules instead of the (empty) host folder.
+      - /app/node_modules
+    command: python manage.py runserver 0.0.0.0:8000
