@@ -1,0 +1,25 @@
+# Desktop Services Store file is a hidden metadata file
+# automatically created by the macOS Finder
+.DS_Store
+
+# Secrets (copy .env.example to .env)
+.env
+
+# Local database and downloaded data
+db.sqlite3
+data/raw/
+
+# Logs (e.g. from the weekly import cron job)
+logs/
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Frontend libraries (installed by npm, served as static files)
+node_modules/
+
+# Claude Code personal settings
+.claude/settings.local.json
