@@ -1,5 +1,5 @@
 Django>=5.2,<5.3
 djangorestframework>=3.16
-kagglehub>=0.3
+kagglehub>=1.0
 python-dotenv>=1.0
 requests>=2.31
