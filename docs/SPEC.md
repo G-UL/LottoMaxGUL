@@ -15,7 +15,7 @@ It is also a learning project for Django + legacy AngularJS.
 | (Optional, later) Near-real-time updates | Lottizen API (via RapidAPI, free tier 25 requests/day) | Use `/games/lotto-max/draws?from=`; must show "Data by Lottizen" |
 
 Download with `kagglehub.dataset_download("lottizen/canada-lottery-draw-history")`.
-Requires the environment variables `KAGGLE_USERNAME` and `KAGGLE_KEY`.
+Requires the environment variable `KAGGLE_API_TOKEN`.
 
 ## Data model
 
