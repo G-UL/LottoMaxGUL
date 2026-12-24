@@ -39,7 +39,8 @@ DrawNumber                             # normalized so frequency is a single GRO
 # lottomax.py (concrete)
 LottoMaxDraw(Draw)
   era         PositiveSmallInteger (49 | 50 | 52), set from date via eras.py
-  jackpot     DecimalField, null        # only if the CSV has it (decide after inspecting it)
+              (import cross-checks it against the CSV's ball_pool)
+  source      CharField(32)             # CSV's per-row official source, e.g. wclc-inception
 
 LottoMaxNumber(DrawNumber)
   draw        FK → LottoMaxDraw (related_name="numbers")
