@@ -1,23 +1,15 @@
 """Download the Lottizen Kaggle dataset and import Lotto Max draws (safe to run repeatedly)."""
-# Python
-from pathlib import Path
-
 # Django
 from django.core.management.base import (BaseCommand,
                                          CommandError)
 
-# Package
-import kagglehub
-
 # App
+from apps.draws.dataset import (LOTTO_MAX_FILE,
+                                dataset_folder)
 from apps.draws.importers import (CsvFormatError,
                                   import_draws,
                                   read_lotto_max_csv)
 from apps.draws.models import LottoMaxDraw
-
-
-DATASET = "lottizen/canada-lottery-draw-history"
-LOTTO_MAX_FILE = "lotto_max_draws.csv"
 
 
 class Command(BaseCommand):
@@ -36,7 +28,8 @@ class Command(BaseCommand):
                *args,
                **options):
 
-        folder = Path(options["path"] or self.download())
+        folder = dataset_folder(options["path"],
+                                self.stdout)
         csv_path = folder / LOTTO_MAX_FILE
         if (not csv_path.exists()):
 
@@ -57,12 +50,3 @@ class Command(BaseCommand):
         if (not_in_csv.exists()):
             self.stdout.write(self.style.WARNING(f"{not_in_csv.count()} draws in the database "
                                                  "are not in the CSV (left as they are)."))
-
-
-    def download(self):
-
-        self.stdout.write(f"Downloading {DATASET} ...")
-        path = kagglehub.dataset_download(DATASET)
-        self.stdout.write(f"Using {path}")
-
-        return path
