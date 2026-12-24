@@ -46,6 +46,7 @@ DrawNumber                             # normalized so frequency is a single GRO
 | GET | `/api/stats/gaps/?era=52` | Draws since each number last appeared (hot/cold) |
 | GET | `/api/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
 | GET | `/api/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
+| GET | `/api/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
 | POST | `/api/check/` `{ "numbers": [7 numbers] }` | How many numbers matched in past draws (draws with 3–7 matches) |
 
 ## Reference odds (per line, bonus excluded)
@@ -60,6 +61,22 @@ DrawNumber                             # normalized so frequency is a single GRO
 
 Formula: `C(7,k) * C(N-7, 7-k) / C(N,7)`. The API must compute these values rather than hard-code them; use tests to check them against the table above.
 
+## Companion numbers
+
+The user picks k numbers (1 ≤ k ≤ 6). For every other number Y, show how often Y was drawn
+in the draws where **all** picked numbers were drawn.
+
+- **Observed rate**: `draws containing the picked numbers and Y ÷ draws containing the picked numbers`,
+  counting only draws where every number involved (picked numbers and Y) could have been drawn.
+- **Expected rate** (true probability): `(7 − k) / (N − k)`, e.g. k=1, N=52 → 6/51 ≈ 11.76%.
+  Across mixed eras, sum the per-draw expected values (each draw uses its own N).
+- Also return the sample size (draws containing the picked numbers) and the expected count.
+- Bonus excluded by default (`include_bonus=false`).
+- k ≥ 2 is "for fun": samples are tiny (a given pair appears in ~12 of ~720 draws in the 1–50 era,
+  a triple in ~1). When the sample size is below 30 draws, the UI must show a warning such as
+  "Based on only N draws — this is noise, not a pattern."
+- Show observed and expected side by side, with the independence notice.
+
 ## Frontend views (AngularJS, ngRoute)
 
 1. **`#!/` Home**: latest winning numbers card, next draw date (Tuesday/Friday), main links
@@ -72,7 +89,9 @@ Formula: `C(7,k) * C(N-7, 7-k) / C(N,7)`. The API must compute these values rath
 4. **`#!/odds`**: odds table comparing the old (50) and new (52) formats
 5. **`#!/check`**: enter 7 numbers → past match results
 6. **`#!/stats`**: hot/cold, pairs table (heatmap style), sum distribution, odd/even ratio
-7. **(Later) `#!/simulator`**: "What if I bought a $6 ticket every week for N years?" random simulation
+7. **`#!/companions`**: pick 1–6 numbers → bar chart of each companion number's observed rate,
+   expected-rate reference line, sample size and small-sample warning
+8. **(Later) `#!/simulator`**: "What if I bought a $6 ticket every week for N years?" random simulation
 
 Every page footer: attribution, unofficial notice, independence notice (see CLAUDE.md).
 
@@ -81,7 +100,10 @@ Every page footer: attribution, unofficial notice, independence notice (see CLAU
 - **Phase 1 — Foundation**: Docker Compose dev setup, create the Django project and app, models, `import_kaggle`, `validate_draws`, verify era boundaries
 - **Phase 2 — API**: draws, latest, frequency, odds + tests
 - **Phase 3 — First screens**: AngularJS skeleton, home, draw list, frequency chart
-- **Phase 4 — More statistics**: odds, check, gaps, summary, pairs views
+- **Phase 4 — More statistics**: odds, check, gaps, summary, pairs, companions views;
+  then write `docs/PROBABILITY.md`, a beginner-friendly walkthrough of every probability
+  formula used in the app (combinations, hypergeometric odds, normalized frequency,
+  conditional probability for companions, why small samples mislead), with worked examples
 - **Phase 5 — Automation**: weekly `import_kaggle` cron job (see below)
 - **Phase 6 — Optional**: simulator, near-real-time updates from the Lottizen API, deployment (gunicorn, PostgreSQL, nginx in Docker)
 
