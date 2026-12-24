@@ -60,15 +60,15 @@ reused for other games. `missing_draws.csv` is read directly by `validate_draws`
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/api/draws/?era=&from=&to=&page=` | Draw list (newest first, paginated) |
-| GET | `/api/draws/latest/` | Latest draw |
-| GET | `/api/stats/frequency/?era=52&last=&include_bonus=false` | Per-number count, opportunities, normalized frequency, expected value |
-| GET | `/api/stats/odds/?pool=52` | Odds by number of matches (hypergeometric) |
-| GET | `/api/stats/gaps/?era=52` | Draws since each number last appeared (hot/cold) |
-| GET | `/api/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
-| GET | `/api/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
-| GET | `/api/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
-| POST | `/api/check/` `{ "numbers": [7 numbers] }` | How many numbers matched in past draws (draws with 3–7 matches) |
+| GET | `/api/lotto-max/draws/?era=&from=&to=&page=` | Draw list (newest first, paginated) |
+| GET | `/api/lotto-max/draws/latest/` | Latest draw |
+| GET | `/api/lotto-max/stats/frequency/?era=52&last=&include_bonus=false` | Per-number count, opportunities, normalized frequency, expected value |
+| GET | `/api/lotto-max/stats/odds/?pool=52` | Odds by number of matches (hypergeometric) |
+| GET | `/api/lotto-max/stats/gaps/?era=52` | Draws since each number last appeared (hot/cold) |
+| GET | `/api/lotto-max/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
+| GET | `/api/lotto-max/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
+| GET | `/api/lotto-max/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
+| POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many numbers matched in past draws (draws with 3–7 matches) |
 
 ## Reference odds (per line, bonus excluded)
 
