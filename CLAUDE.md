@@ -166,7 +166,8 @@ Follow the user's style (see `apps/draws/eras.py`):
     blank line (without a docstring: one blank line right after the `class`/`def` line)
   - two blank lines before `class Meta` when it follows fields
   - one blank line above and below every `return` / `raise`
-  - one blank line after a finished `for` / `with` block
+  - one blank line after a finished `for` / `with` / `if` block
+    (for an `if`/`elif`/`else` chain: after the whole chain)
   - two blank lines between methods in a class
   ```python
   def era_for(draw_date):
