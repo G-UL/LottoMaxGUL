@@ -117,3 +117,23 @@ python manage.py runserver
 - Follow the phases in `docs/SPEC.md` in order, and check with the user at the end of each phase.
 - Write unit tests for the statistics logic (`stats.py`).
 - Make small, focused changes rather than one large change.
+- One step per commit: never bundle unrelated files into one commit.
+
+## Code style (Python)
+
+Follow the user's style (see `config/settings.py`):
+
+- Imports: all `from x import y` lines first, then plain `import x` lines, each group
+  alphabetical, with no separate stdlib/third-party groups:
+  ```python
+  from dotenv import load_dotenv
+  from pathlib import Path
+  import os
+  ```
+- When a call with several arguments is wrapped, put each further argument on its own line,
+  aligned with the first argument:
+  ```python
+  DEBUG = os.environ.get("DEBUG",
+                         "0") == "1"
+  ```
+- Double quotes, 4-space indents.
