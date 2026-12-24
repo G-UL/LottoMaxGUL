@@ -23,6 +23,7 @@ cp .env.example .env        # add your KAGGLE_API_TOKEN
 docker compose build
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py import_kaggle
+docker compose run --rm web python manage.py validate_draws
 docker compose up           # http://localhost:8000
 ```
 
@@ -35,11 +36,12 @@ npm install
 cp .env.example .env        # add your KAGGLE_API_TOKEN
 python manage.py migrate
 python manage.py import_kaggle
+python manage.py validate_draws
 python manage.py runserver
 ```
 
 `import_kaggle` downloads the [Lottizen dataset](docs/DATA.md) and imports the Lotto Max draws.
-It is safe to run again at any time. See [docs/DATA.md](docs/DATA.md#commands) for every
+It is safe to run again at any time. `validate_draws` then checks the imported data. See [docs/DATA.md](docs/DATA.md#commands) for every
 command, its options and the data files.
 
 ## Data and attribution
