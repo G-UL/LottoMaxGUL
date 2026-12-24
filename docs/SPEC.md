@@ -82,6 +82,15 @@ in the draws where **all** picked numbers were drawn.
   "Based on only N draws — this is noise, not a pattern."
 - Show observed and expected side by side, with the independence notice.
 
+### Emphasized warning (companions page)
+
+The warning must be impossible to miss:
+
+- A prominent warning banner (warning colour, icon, bold text) **above** the chart, not in the footer.
+- It cannot be dismissed, and it updates live with the sample size ("Based on only 3 draws").
+- Always visible on this page, even with large samples (shortened to the independence notice).
+- When the sample is below 30, the bars are drawn faded/hatched and labelled "for fun only".
+
 ## Frontend views (AngularJS, ngRoute)
 
 1. **`#!/` Home**: latest winning numbers card, next draw date (Tuesday/Friday), main links
