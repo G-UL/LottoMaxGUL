@@ -136,4 +136,6 @@ Follow the user's style (see `config/settings.py`):
   DEBUG = os.environ.get("DEBUG",
                          "0") == "1"
   ```
+- Comparisons: never use `>` or `>=`; always write them with `<` or `<=`
+  (e.g. `1 <= n`, not `n >= 1`; `a < b <= c` for ranges).
 - Double quotes, 4-space indents.
