@@ -20,15 +20,19 @@ Read `docs/SPEC.md` first for the full feature spec.
 ```
 lottomaxgul/
 ├── config/                 # Django project (settings, urls)
-├── draws/                  # Django app
-│   ├── models.py           # Draw, DrawNumber
-│   ├── eras.py             # date -> number range (era)
-│   ├── stats.py            # statistics (pure functions, easy to test)
-│   ├── api/                # DRF serializers, views, urls
-│   ├── management/commands/
-│   │   ├── import_kaggle.py    # download CSV + import (safe to run repeatedly)
-│   │   └── validate_draws.py   # data validation
-│   └── tests/
+├── apps/                   # Django apps live here (apps/<app_name>, app name "apps.<app_name>")
+│   └── draws/
+│       ├── models/
+│       │   ├── __init__.py # imports the concrete models
+│       │   ├── base.py     # abstract Draw, DrawNumber
+│       │   └── lottomax.py # LottoMaxDraw, LottoMaxNumber
+│       ├── eras.py         # date -> number range (era)
+│       ├── stats.py        # statistics (pure functions, easy to test)
+│       ├── api/            # DRF serializers, views, urls
+│       ├── management/commands/
+│       │   ├── import_kaggle.py    # download CSV + import (safe to run repeatedly)
+│       │   └── validate_draws.py   # data validation
+│       └── tests/
 ├── frontend/               # AngularJS app (index.html, app.js, views/, components/)
 ├── data/raw/               # downloaded CSVs (not committed)
 ├── docs/SPEC.md
@@ -79,9 +83,9 @@ Run everything through Docker Compose. The source folder is mounted into the con
 cp .env.example .env                       # add Kaggle credentials
 docker compose build
 
-# First time only (the Django project does not exist yet):
-docker compose run --rm web django-admin startproject config .
-docker compose run --rm web python manage.py startapp draws
+# New apps go under apps/ (then set name = "apps.<app_name>" in its apps.py):
+mkdir -p apps/<app_name>
+docker compose run --rm web python manage.py startapp <app_name> apps/<app_name>
 
 docker compose up                          # http://localhost:8000
 docker compose run --rm web python manage.py migrate
