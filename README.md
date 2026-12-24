@@ -47,6 +47,11 @@ command, its options and the data files.
 Draw data: [Lottizen](https://lottizen.com), *Canada Lottery Draw History* on Kaggle, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Winning numbers originally published by OLG, BCLC, WCLC, Loto-Québec and Atlantic Lottery.
 
+## License
+
+The code is licensed under the [MIT License](LICENSE). Third-party libraries and data keep
+their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Play responsibly
 
 Lottery games are a form of gambling. Play for entertainment only.
