@@ -18,8 +18,8 @@ ERAS = (49,
 
 
 def era_for(draw_date):
-
     """Return the highest number in play (49, 50 or 52) on draw_date."""
+
     if (draw_date < FIRST_DRAW):
 
         raise ValueError(f"Lotto Max did not exist before {FIRST_DRAW}: {draw_date}")
