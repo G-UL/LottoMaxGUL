@@ -141,20 +141,31 @@ Follow the user's style (see `apps/draws/eras.py`):
   # App
   from apps.draws.eras import era_for
   ```
-- Always wrap a call, tuple or list that has 2+ items, even a short one: put each further
-  item on its own line, aligned with the first:
+- Always wrap a call, `def`, tuple, list or import that has 2+ items, even a short one:
+  put each further item on its own line, aligned with the first:
   ```python
   DEBUG = os.environ.get("DEBUG",
                          "0") == "1"
   ERAS = (49,
           50,
           52)
+
+  def save(self,
+           *args,
+           **kwargs):
+
+  from apps.draws.models import (LottoMaxDraw,
+                                 LottoMaxNumber)
   ```
+- When an expression is wrapped, the operator (`|`, `and`, `+`, ...) ends the line.
 - Parentheses around `if` conditions: `if (draw_date < FIRST_DRAW):`
 - Comparisons: never use `>` or `>=`; always write them with `<` or `<=`
   (e.g. `1 <= n`, not `n >= 1`; `a < b <= c` for ranges).
 - Blank lines:
-  - one blank line right after a `class ...:` or `def ...:` line
+  - `class`: the docstring comes right after the `class` line, then one blank line
+    (without a docstring: one blank line right after the `class` line)
+  - `def`: one blank line right after the `def` line, then the docstring
+  - two blank lines before `class Meta` when it follows fields
   - one blank line above and below every `return` / `raise`
   - one blank line after a finished `for` / `with` block
   - two blank lines between methods in a class
