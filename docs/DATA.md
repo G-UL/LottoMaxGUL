@@ -84,6 +84,40 @@ docker compose run --rm web python manage.py import_kaggle \
 
 The weekly update (Phase 5) runs the same command from cron.
 
+### `validate_draws`: check the imported data
+
+Run it after every import:
+
+```bash
+docker compose run --rm web python manage.py validate_draws
+```
+
+It reads the draws from the database and `missing_draws.csv` from the dataset folder
+(downloaded or cached like `import_kaggle`; `--path DIR` works the same way). Checks:
+
+| Check | Problem reported when |
+|---|---|
+| Main numbers | a draw does not have exactly 7, or has duplicates |
+| Bonus | a draw does not have exactly 1, or it is also a main number |
+| Era | the stored era disagrees with `apps/draws/eras.py` |
+| Number range | a number is outside 1–era (e.g. 51 in the 1–50 era) |
+| Draw day | a draw is not on a Friday, or a Tuesday from 2019-05-14 |
+| Highest number per era | the highest number seen in an era is not 49, 50 or 52 |
+| Gaps | a draw day between the first and last draw has no draw and is not in `missing_draws.csv` |
+
+Example output:
+
+```
+era 49: 503 draws, highest number 49
+era 50: 722 draws, highest number 50
+era 52: 72 draws, highest number 52
+Total: 1297 draws, 2 Lotto Max entries in missing_draws.csv
+All checks passed.
+```
+
+When something is wrong, each problem is printed on its own line and the command fails
+(exit code 1), so a cron job or script can notice.
+
 ## Files
 
 The dataset has one CSV per game (49 files, ~10 MB in total), plus a `README.md` and
@@ -156,7 +190,7 @@ Checked with a one-off script against the CSV, as `CLAUDE.md` requires:
 - The dataset's own `README.md` can lag the CSV by a few draws (it said 1,294 draws to
   2026-12-08). Trust the CSV.
 
-`validate_draws` repeats these checks after every import.
+`validate_draws` (see Commands) repeats these checks after every import.
 
 ## How the CSV maps to our models
 
