@@ -19,26 +19,42 @@ Requires the environment variable `KAGGLE_API_TOKEN`.
 
 ## Data model
 
+Shared abstract bases live in `apps/draws/models/base.py`; each game has its own concrete
+models (and tables) in its own file, e.g. `apps/draws/models/lottomax.py`. Keep the bases
+minimal: rules that differ between games (number ranges, bonus pools, constraints) belong
+in the concrete models. Only Lotto Max is implemented; other games (e.g. Daily Grand)
+can be added later by reusing the bases.
+
 ```
+# base.py (abstract, no tables)
 Draw
   date        DateField, unique
-  era         PositiveSmallInteger (49 | 50 | 52), set from date via eras.py
-  jackpot     DecimalField, null        # fill in if the CSV has it
-  source      CharField                 # store the CSV's source column if present
   created_at / updated_at
+  ordering    -date
 
 DrawNumber                             # normalized so frequency is a single GROUP BY
-  draw        FK → Draw (related_name="numbers")
-  number      PositiveSmallInteger (1–52)
-  position    PositiveSmallInteger, null (1–7 in sorted order; null for the bonus)
+  number      PositiveSmallInteger
+  position    PositiveSmallInteger, null
+
+# lottomax.py (concrete)
+LottoMaxDraw(Draw)
+  era         PositiveSmallInteger (49 | 50 | 52), set from date via eras.py
+  jackpot     DecimalField, null        # only if the CSV has it (decide after inspecting it)
+
+LottoMaxNumber(DrawNumber)
+  draw        FK → LottoMaxDraw (related_name="numbers")
+  number      1–52
+  position    1–7 in sorted order; null for the bonus
   is_bonus    Boolean, default False
   unique (draw, number)                # also guarantees the bonus is not a main number
   unique (draw, position)
   unique (draw) where is_bonus         # at most one bonus per draw
 ```
 
-The bonus is stored as its own `DrawNumber` row with `is_bonus=True`, so
-`include_bonus` is a single filter in every statistic.
+The bonus is stored as its own `LottoMaxNumber` row with `is_bonus=True`, so
+`include_bonus` is a single filter in every statistic. `stats.py` functions take the
+numbers model as an argument (e.g. `frequency(LottoMaxNumber, era=50)`) so they can be
+reused for other games. `missing_draws.csv` is read directly by `validate_draws` (no table).
 
 ## REST API (DRF)
 
