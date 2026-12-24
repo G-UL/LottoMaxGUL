@@ -162,17 +162,16 @@ Follow the user's style (see `apps/draws/eras.py`):
 - Comparisons: never use `>` or `>=`; always write them with `<` or `<=`
   (e.g. `1 <= n`, not `n >= 1`; `a < b <= c` for ranges).
 - Blank lines:
-  - `class`: the docstring comes right after the `class` line, then one blank line
-    (without a docstring: one blank line right after the `class` line)
-  - `def`: one blank line right after the `def` line, then the docstring
+  - `class` and `def`: the docstring comes right after the `class`/`def` line, then one
+    blank line (without a docstring: one blank line right after the `class`/`def` line)
   - two blank lines before `class Meta` when it follows fields
   - one blank line above and below every `return` / `raise`
   - one blank line after a finished `for` / `with` block
   - two blank lines between methods in a class
   ```python
   def era_for(draw_date):
-
       """Return the highest number in play (49, 50 or 52) on draw_date."""
+
       if (draw_date < FIRST_DRAW):
 
           raise ValueError(f"Lotto Max did not exist before {FIRST_DRAW}: {draw_date}")
