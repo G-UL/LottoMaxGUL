@@ -30,7 +30,7 @@ docker compose run --rm web python -c \
   "import kagglehub; print(kagglehub.dataset_download('lottizen/canada-lottery-draw-history'))"
 ```
 
-`import_kaggle` will do this for you (Phase 1); the command above is for exploring by hand.
+`import_kaggle` (below) does this for you; the command above is for exploring by hand.
 
 - Files are saved under `data/raw/kagglehub/` (set by `KAGGLEHUB_CACHE` in the `Dockerfile`).
   This folder is on the host and gitignored, so it survives container rebuilds.
@@ -39,6 +39,50 @@ docker compose run --rm web python -c \
   `dataset_download()` returns the path of the latest version: always use the returned path,
   never a hard-coded version number.
 - Already-downloaded versions are reused from the cache.
+
+## Commands
+
+Run `migrate` once first, so the tables exist.
+
+### `import_kaggle`: download and import
+
+```bash
+docker compose run --rm web python manage.py import_kaggle
+```
+
+1. Downloads the latest dataset version with `kagglehub` (needs `KAGGLE_API_TOKEN`), or
+   reuses it from the cache.
+2. Reads `lotto_max_draws.csv`. It stops with an error, importing nothing, when:
+   - the header is not exactly the expected columns (we never guess columns), or
+   - a row's `ball_pool` disagrees with `apps/draws/eras.py`.
+3. Imports all draws in one transaction, using `draw_date` as the unique key:
+   - **created**: a new date
+   - **updated**: the numbers or `source` changed (the 8 numbers are replaced)
+   - **unchanged**: identical, so nothing is written
+
+It is **safe to run repeatedly**: a second run reports `0 created, 0 updated, 1297 unchanged`.
+Draws in the database that are no longer in the CSV are kept, with a warning.
+
+Example output:
+
+```
+Downloading lottizen/canada-lottery-draw-history ...
+Using /app/data/raw/kagglehub/datasets/lottizen/canada-lottery-draw-history/versions/13
+Imported 1297 draws from .../versions/13/lotto_max_draws.csv: 1297 created, 0 updated, 0 unchanged.
+```
+
+Options:
+
+| Option | Meaning |
+|---|---|
+| `--path DIR` | Use an already-downloaded dataset folder (no download, no token needed) |
+
+```bash
+docker compose run --rm web python manage.py import_kaggle \
+  --path data/raw/kagglehub/datasets/lottizen/canada-lottery-draw-history/versions/13
+```
+
+The weekly update (Phase 5) runs the same command from cron.
 
 ## Files
 

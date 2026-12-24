@@ -19,7 +19,7 @@ Lottery draws are independent random events. Past frequency does not make any nu
 With Docker:
 
 ```bash
-cp .env.example .env        # add your Kaggle credentials
+cp .env.example .env        # add your KAGGLE_API_TOKEN
 docker compose build
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py import_kaggle
@@ -32,11 +32,15 @@ Without Docker:
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 npm install
-cp .env.example .env        # add your Kaggle credentials
+cp .env.example .env        # add your KAGGLE_API_TOKEN
 python manage.py migrate
 python manage.py import_kaggle
 python manage.py runserver
 ```
+
+`import_kaggle` downloads the [Lottizen dataset](docs/DATA.md) and imports the Lotto Max draws.
+It is safe to run again at any time. See [docs/DATA.md](docs/DATA.md#commands) for every
+command, its options and the data files.
 
 ## Data and attribution
 
