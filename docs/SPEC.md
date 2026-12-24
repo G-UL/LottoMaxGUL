@@ -22,18 +22,23 @@ Requires the environment variable `KAGGLE_API_TOKEN`.
 ```
 Draw
   date        DateField, unique
-  era         PositiveSmallInteger (49 | 50 | 52)
-  bonus       PositiveSmallInteger, null
+  era         PositiveSmallInteger (49 | 50 | 52), set from date via eras.py
   jackpot     DecimalField, null        # fill in if the CSV has it
   source      CharField                 # store the CSV's source column if present
   created_at / updated_at
 
 DrawNumber                             # normalized so frequency is a single GROUP BY
   draw        FK → Draw (related_name="numbers")
-  number      PositiveSmallInteger
-  position    PositiveSmallInteger (1–7, in sorted order)
-  unique_together (draw, number)
+  number      PositiveSmallInteger (1–52)
+  position    PositiveSmallInteger, null (1–7 in sorted order; null for the bonus)
+  is_bonus    Boolean, default False
+  unique (draw, number)                # also guarantees the bonus is not a main number
+  unique (draw, position)
+  unique (draw) where is_bonus         # at most one bonus per draw
 ```
+
+The bonus is stored as its own `DrawNumber` row with `is_bonus=True`, so
+`include_bonus` is a single filter in every statistic.
 
 ## REST API (DRF)
 
