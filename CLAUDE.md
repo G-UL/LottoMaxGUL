@@ -130,8 +130,8 @@ Follow the user's style (see `config/settings.py`):
   from pathlib import Path
   import os
   ```
-- When a call with several arguments is wrapped, put each further argument on its own line,
-  aligned with the first argument:
+- Always wrap a call that has 2+ arguments, even a short one: put each further argument on
+  its own line, aligned with the first argument:
   ```python
   DEBUG = os.environ.get("DEBUG",
                          "0") == "1"
