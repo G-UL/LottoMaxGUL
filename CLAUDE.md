@@ -121,21 +121,56 @@ python manage.py runserver
 
 ## Code style (Python)
 
-Follow the user's style (see `config/settings.py`):
+Follow the user's style (see `apps/draws/eras.py`):
 
-- Imports: all `from x import y` lines first, then plain `import x` lines, each group
-  alphabetical, with no separate stdlib/third-party groups:
+- Imports: grouped under comment headers, in this order, with two blank lines after the
+  last group. Inside each group, `from x import y` lines first, then plain `import x`
+  lines, each alphabetical. Leave out empty groups.
+  - `# Python`: standard library
+  - `# Django`: Django itself
+  - `# Package`: third-party libraries (rest_framework, dotenv, kagglehub, ...)
+  - `# Project`: imports from another app in this project
+  - `# App`: imports from the same app
   ```python
-  from dotenv import load_dotenv
-  from pathlib import Path
-  import os
+  # Python
+  from datetime import date
+
+  # Django
+  from django.test import SimpleTestCase
+
+  # App
+  from apps.draws.eras import era_for
   ```
-- Always wrap a call that has 2+ arguments, even a short one: put each further argument on
-  its own line, aligned with the first argument:
+- Always wrap a call, tuple or list that has 2+ items, even a short one: put each further
+  item on its own line, aligned with the first:
   ```python
   DEBUG = os.environ.get("DEBUG",
                          "0") == "1"
+  ERAS = (49,
+          50,
+          52)
   ```
+- Parentheses around `if` conditions: `if (draw_date < FIRST_DRAW):`
 - Comparisons: never use `>` or `>=`; always write them with `<` or `<=`
   (e.g. `1 <= n`, not `n >= 1`; `a < b <= c` for ranges).
+- Blank lines:
+  - one blank line right after a `class ...:` or `def ...:` line
+  - one blank line above and below every `return` / `raise`
+  - one blank line after a finished `for` / `with` block
+  - two blank lines between methods in a class
+  ```python
+  def era_for(draw_date):
+
+      """Return the highest number in play (49, 50 or 52) on draw_date."""
+      if (draw_date < FIRST_DRAW):
+
+          raise ValueError(f"Lotto Max did not exist before {FIRST_DRAW}: {draw_date}")
+
+      if (draw_date < ERA_50_START):
+
+          return 49
+
+      return 52
+  ```
 - Double quotes, 4-space indents.
+- More rules may come; when in doubt, copy the style of `apps/draws/eras.py`.
