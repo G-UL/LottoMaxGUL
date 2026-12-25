@@ -97,8 +97,11 @@ docker compose run --rm web python manage.py test
 Notes:
 - `db.sqlite3` and `data/raw/` stay in the project folder on the host (gitignored), so they survive container rebuilds.
 - `KAGGLEHUB_CACHE` points to `data/raw/kagglehub` so downloads are kept on the host too.
-- `node_modules` comes from the image (anonymous volume). After changing `package.json`, run `docker compose build`.
-- After changing `requirements.txt`, run `docker compose build`.
+- `node_modules` comes from the image (anonymous volume). After changing `package.json`, run
+  `docker compose up --build -V`. The `-V` (`--renew-anon-volumes`) matters: without it,
+  Compose reuses the old anonymous volume and keeps the old `node_modules`.
+  (`docker compose run --rm` always starts with a fresh volume, so it is not affected.)
+- After changing `requirements.txt`, run `docker compose build` (or `docker compose up --build`).
 - Read settings such as `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS` from environment variables (`.env`).
 - Production setup (gunicorn, PostgreSQL, nginx) is Phase 6. Do not add it earlier.
 
