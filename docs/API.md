@@ -1,0 +1,158 @@
+# API guide
+
+The Lotto Max REST API, built with Django REST Framework. All endpoints are read-only `GET`
+requests that return JSON. There is no login.
+
+Base URL in development: `http://localhost:8000/api/lotto-max/`
+
+Opening an endpoint in a browser shows DRF's browsable API, which is handy for trying the
+parameters. Examples below use real data (dataset version 13, 1,297 draws up to 2026-12-18).
+
+| Endpoint | What it returns |
+|---|---|
+| [`draws/`](#get-draws) | Draw list, newest first, paginated |
+| [`draws/latest/`](#get-drawslatest) | The newest draw |
+| [`stats/frequency/`](#get-statsfrequency) | How often each number was drawn, normalized across eras |
+| [`stats/odds/`](#get-statsodds) | The chance of matching 0–7 numbers with one line |
+
+## Errors
+
+A bad parameter returns **400** with the parameter name and what is expected:
+
+```
+GET /api/lotto-max/draws/?era=51
+400 {"era": "Must be one of 49, 50, 52."}
+```
+
+A missing resource returns **404**, e.g. `draws/latest/` before anything is imported.
+
+## Draw shape
+
+Every draw looks like this:
+
+```json
+{"date": "2026-12-18", "era": 52, "numbers": [3, 5, 8, 15, 31, 33, 35], "bonus": 47, "source": "playnow"}
+```
+
+| Field | Meaning |
+|---|---|
+| `date` | Draw date, `YYYY-MM-DD` |
+| `era` | Highest number in play: 49, 50 or 52 (see `docs/DATA.md`) |
+| `numbers` | The 7 main numbers, sorted |
+| `bonus` | The bonus number |
+| `source` | The official source the row was read from |
+
+## GET `draws/`
+
+All draws, newest first, 20 per page.
+
+| Parameter | Example | Meaning |
+|---|---|---|
+| `era` | `52` | Only draws of this era: 49, 50 or 52 |
+| `from` | `2026-01-01` | Only draws on or after this date |
+| `to` | `2026-06-30` | Only draws on or before this date (not before `from`) |
+| `page` | `2` | Page number |
+
+```
+GET /api/lotto-max/draws/?era=52
+```
+
+```json
+{
+  "count": 72,
+  "next": "http://localhost:8000/api/lotto-max/draws/?era=52&page=2",
+  "previous": null,
+  "results": [
+    {"date": "2026-12-18", "era": 52, "numbers": [3, 5, 8, 15, 31, 33, 35], "bonus": 47, "source": "playnow"},
+    {"date": "2026-12-15", "era": 52, "numbers": [14, 33, 34, 35, 38, 47, 50], "bonus": 7, "source": "lq"}
+  ]
+}
+```
+
+## GET `draws/latest/`
+
+The newest draw, in the draw shape above. Returns 404 when there are no draws yet.
+
+```json
+{"date": "2026-12-18", "era": 52, "numbers": [3, 5, 8, 15, 31, 33, 35], "bonus": 47, "source": "playnow"}
+```
+
+## GET `stats/frequency/`
+
+How often each number was drawn, compared with what chance predicts. The full reasoning
+is in `docs/SPEC.md`, "Frequency".
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `era` | all eras | Only draws of this era: 49, 50 or 52 |
+| `last` | all draws | Only the newest N draws (applied after `era`) |
+| `include_bonus` | `false` | Also count the bonus number (`true` / `false`) |
+
+```
+GET /api/lotto-max/stats/frequency/?era=50
+```
+
+```json
+{
+  "era": 50, "last": null, "include_bonus": false, "draws": 722, "low_sample_below": 30,
+  "numbers": [
+    {"number": 1, "count": 96, "opportunities": 722, "frequency": 0.133,
+     "expected": 101.08, "ratio": 0.9497, "low_sample": false},
+    {"number": 2, "count": 106, "opportunities": 722, "frequency": 0.1468,
+     "expected": 101.08, "ratio": 1.0487, "low_sample": false}
+  ]
+}
+```
+
+One row per number, from 1 to the highest era in the selected draws (floats rounded to
+4 decimals):
+
+| Field | Meaning |
+|---|---|
+| `count` | Times the number was drawn |
+| `opportunities` | Draws in which it **could** be drawn (51 and 52: only from 2026-04-14) |
+| `frequency` | `count / opportunities`. Compare it **within one era** only |
+| `expected` | Expected count by chance: the sum of 7/N (8/N with the bonus) over those draws |
+| `ratio` | `count / expected`. 1.0 = exactly as chance predicts; fair to compare across eras |
+| `low_sample` | `true` when `expected` is below 30: too few draws to read anything into it |
+
+Draws are independent. Past frequency does not predict future results.
+
+## GET `stats/odds/`
+
+The chance that one line of 7 numbers matches k of the 7 numbers drawn (bonus not
+included), computed with the hypergeometric formula
+`C(7, k) × C(N − 7, 7 − k) / C(N, 7)`.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `pool` | `52` | Number range: 49, 50 or 52 |
+
+```
+GET /api/lotto-max/stats/odds/?pool=50
+```
+
+```json
+{
+  "pool": 50, "picks": 7, "combinations": 99884400,
+  "odds": [
+    {"matches": 7, "ways": 1, "probability": 1.0011573378825924e-08, "one_in": 99884400.0},
+    {"matches": 6, "ways": 301, "probability": 3.0134835870266027e-06, "one_in": 331841.8604651163},
+    {"matches": 5, "ways": 18963, "probability": 0.00018984946598267597, "one_in": 5267.3},
+    "... down to matches 0"
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `combinations` | `C(N, 7)`: every possible set of 7 numbers |
+| `matches` | k, from 7 down to 0 |
+| `ways` | Lines that match exactly k: `C(7, k) × C(N − 7, 7 − k)` |
+| `probability` | `ways / combinations` (not rounded, since the values are tiny) |
+| `one_in` | `combinations / ways`, as in "1 in 5,267" |
+
+## Coming later
+
+From `docs/SPEC.md`: `stats/gaps/`, `stats/summary/`, `stats/pairs/`, `stats/companions/`
+and `check/` (Phase 4).

@@ -53,9 +53,9 @@ LottoMaxNumber(DrawNumber)
 ```
 
 The bonus is stored as its own `LottoMaxNumber` row with `is_bonus=True`, so
-`include_bonus` is a single filter in every statistic. `stats.py` functions take the
-numbers model as an argument (e.g. `frequency(LottoMaxNumber, era=50)`) so they can be
-reused for other games. `missing_draws.csv` is read directly by `validate_draws` (no table).
+`include_bonus` is a single filter in every statistic. `stats.py` functions are pure:
+no database access, they take plain data (e.g. one `(era, numbers)` pair per draw), so
+they are easy to test and can be reused for other games. `missing_draws.csv` is read directly by `validate_draws` (no table).
 
 ## REST API (DRF)
 
@@ -63,13 +63,39 @@ reused for other games. `missing_draws.csv` is read directly by `validate_draws`
 |---|---|---|
 | GET | `/api/lotto-max/draws/?era=&from=&to=&page=` | Draw list (newest first, paginated) |
 | GET | `/api/lotto-max/draws/latest/` | Latest draw |
-| GET | `/api/lotto-max/stats/frequency/?era=52&last=&include_bonus=false` | Per-number count, opportunities, normalized frequency, expected value |
+| GET | `/api/lotto-max/stats/frequency/?era=52&last=&include_bonus=false` | Per-number count, opportunities, frequency, expected count, ratio (see below) |
 | GET | `/api/lotto-max/stats/odds/?pool=52` | Odds by number of matches (hypergeometric) |
 | GET | `/api/lotto-max/stats/gaps/?era=52` | Draws since each number last appeared (hot/cold) |
 | GET | `/api/lotto-max/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
 | GET | `/api/lotto-max/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
 | GET | `/api/lotto-max/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
 | POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many numbers matched in past draws (draws with 3–7 matches) |
+
+## Frequency (normalized across eras)
+
+Each draw contributes its own probability. In a draw with range 1–N, a given number
+(if it is in range) is drawn with probability `7/N` (`8/N` with `include_bonus`, since
+the bonus is one more ball from the same pool). For each number n:
+
+| Field | Formula |
+|---|---|
+| `count` | times n was drawn |
+| `opportunities` | draws in which n could be drawn (n ≤ that draw's N) |
+| `frequency` | `count / opportunities` |
+| `expected` | sum of `7/N` (or `8/N`) over those draws |
+| `ratio` | `count / expected`: 1.0 = exactly as chance predicts |
+| `low_sample` | `expected < 30`: too few draws to read anything into the ratio |
+
+- One era: N is fixed, so `expected = draws × 7/N` (1–50: 722 × 7/50 ≈ 101.1).
+- All eras: the same sum mixes N = 49, 50 and 52, and each number only counts the draws
+  it could appear in (51 and 52: only the 1–52 era).
+- `frequency` is fair to compare **within one era** only. Across eras its expected value
+  differs by number (1–49: 14.08%, 50: 13.95%, 51–52: 13.46% with the data of
+  2026-12), so raw frequency would make 51 and 52 look "cold". `ratio` removes that bias
+  and is the value to compare in the all-eras view. The overall ratio equals the per-era
+  ratios averaged with each era's expected count as the weight.
+- Filters (`era`, `last=N` newest draws after the era filter, `include_bonus`) only
+  change which draws are summed.
 
 ## Reference odds (per line, bonus excluded)
 
@@ -114,8 +140,9 @@ The warning must be impossible to miss:
 2. **`#!/draws`**: draw list table (era filter, date range, pagination)
 3. **`#!/frequency`**: per-number frequency bar chart
    - Era toggle (49 / 50 / 52 / all)
-   - "Count / normalized frequency" toggle
-   - Expected-value reference line
+   - "Count / frequency / ratio" toggle; the all-eras view defaults to ratio
+   - Expected reference line (expected count, or 1.0 for ratio)
+   - Numbers with `low_sample` are drawn faded and labelled "too few draws"
    - Last N draws filter
 4. **`#!/odds`**: odds table comparing the old (50) and new (52) formats
 5. **`#!/check`**: enter 7 numbers → past match results
