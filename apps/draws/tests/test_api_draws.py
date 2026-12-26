@@ -8,6 +8,7 @@ from apps.draws.tests.factories import (BONUS,
 
 
 URL = "/api/lotto-max/draws/"
+LATEST_URL = "/api/lotto-max/draws/latest/"
 # 17 more draw days in the 1-52 era, to go past one page (20 items).
 MORE_DAYS = ["2026-04-17",
              "2026-04-21",
@@ -123,3 +124,34 @@ class DrawListTests(TestCase):
             with self.subTest(query=query):
                 self.assertEqual(self.client.get(URL + query).status_code,
                                  400)
+
+
+class LatestDrawTests(TestCase):
+
+    def test_newest_draw(self):
+
+        make_draw("2019-05-14")
+        make_draw("2026-04-14")
+        response = self.client.get(LATEST_URL)
+        self.assertEqual(response.status_code,
+                         200)
+        self.assertEqual(response.json(),
+                         {"date": "2026-04-14",
+                          "era": 52,
+                          "numbers": MAIN,
+                          "bonus": BONUS,
+                          "source": ""})
+
+
+    def test_few_queries(self):
+
+        make_draw("2026-04-14")
+        # draw + prefetched numbers
+        with self.assertNumQueries(2):
+            self.client.get(LATEST_URL)
+
+
+    def test_no_draws(self):
+
+        self.assertEqual(self.client.get(LATEST_URL).status_code,
+                         404)
