@@ -6,11 +6,21 @@ from datetime import date
 from rest_framework import generics
 from rest_framework.exceptions import (NotFound,
                                        ValidationError)
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 # App
 from apps.draws.api.serializers import LottoMaxDrawSerializer
 from apps.draws.eras import ERAS
 from apps.draws.models import LottoMaxDraw
+from apps.draws.stats import (LOW_SAMPLE_EXPECTED,
+                              frequency)
+
+
+MAIN_PICKS = 7
+WITH_BONUS_PICKS = 8
+BOOLEANS = {"true": True,
+            "false": False}
 
 
 def parse_era(value):
@@ -34,6 +44,46 @@ def parse_date(name,
     except ValueError:
 
         raise ValidationError({name: "Use the format YYYY-MM-DD."})
+
+
+def parse_positive_int(name,
+                       value):
+    """Return value as a whole number of at least 1, or raise a 400 error."""
+
+    if (not value.isdigit() or int(value) < 1):
+
+        raise ValidationError({name: "Must be a whole number of at least 1."})
+
+    return int(value)
+
+
+def parse_bool(name,
+               value):
+    """Return value ("true" or "false") as a bool, or raise a 400 error."""
+
+    if (value.lower() not in BOOLEANS):
+
+        raise ValidationError({name: "Must be true or false."})
+
+    return BOOLEANS[value.lower()]
+
+
+def rounded(row):
+    """Round the float values of a stats row to 4 decimals for the JSON response."""
+
+    return {key: round_float(value) for key, value in row.items()}
+
+
+def round_float(value):
+    """Round a float to 4 decimals; leave other values as they are."""
+
+    if (isinstance(value,
+                   float)):
+
+        return round(value,
+                     4)
+
+    return value
 
 
 class DrawListView(generics.ListAPIView):
@@ -81,3 +131,43 @@ class LatestDrawView(generics.RetrieveAPIView):
             raise NotFound("No draws yet. Run import_kaggle first.")
 
         return draw
+
+
+class FrequencyView(APIView):
+    """GET /api/lotto-max/stats/frequency/?era=&last=&include_bonus=false
+
+    See docs/SPEC.md, "Frequency": era filters first, then last keeps the newest draws.
+    """
+
+
+    def get(self,
+            request):
+
+        params = request.query_params
+        era = (parse_era(params["era"]) if ("era" in params) else None)
+        last = (parse_positive_int("last",
+                                   params["last"]) if ("last" in params) else None)
+        include_bonus = parse_bool("include_bonus",
+                                   params.get("include_bonus",
+                                              "false"))
+        draws = LottoMaxDraw.objects.prefetch_related("numbers")
+        if (era):
+            draws = draws.filter(era=era)
+
+        if (last):
+            draws = draws[:last]
+
+        data = [(draw.era,
+                 [number.number
+                  for number in draw.numbers.all()
+                  if (include_bonus or not number.is_bonus)])
+                for draw in draws]
+        rows = frequency(data,
+                         picks=(WITH_BONUS_PICKS if (include_bonus) else MAIN_PICKS))
+
+        return Response({"era": era,
+                         "last": last,
+                         "include_bonus": include_bonus,
+                         "draws": len(data),
+                         "low_sample_below": LOW_SAMPLE_EXPECTED,
+                         "numbers": [rounded(row) for row in rows]})
