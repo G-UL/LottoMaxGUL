@@ -133,6 +133,14 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# frontend/ holds the AngularJS app; node_modules (from npm) is served as
+# /static/vendor/, e.g. /static/vendor/angular/angular.min.js.
+STATICFILES_DIRS = [
+    BASE_DIR / "frontend",
+    ("vendor",
+     BASE_DIR / "node_modules"),
+]
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
