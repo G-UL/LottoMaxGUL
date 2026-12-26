@@ -4,7 +4,8 @@ from datetime import date
 
 # Package
 from rest_framework import generics
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import (NotFound,
+                                       ValidationError)
 
 # App
 from apps.draws.api.serializers import LottoMaxDrawSerializer
@@ -64,3 +65,19 @@ class DrawListView(generics.ListAPIView):
             draws = draws.filter(date__lte=end)
 
         return draws
+
+
+class LatestDrawView(generics.RetrieveAPIView):
+    """GET /api/lotto-max/draws/latest/ (404 when there are no draws yet)."""
+
+    serializer_class = LottoMaxDrawSerializer
+
+
+    def get_object(self):
+
+        draw = LottoMaxDraw.objects.prefetch_related("numbers").first()
+        if (draw is None):
+
+            raise NotFound("No draws yet. Run import_kaggle first.")
+
+        return draw

@@ -3,7 +3,8 @@
 from django.urls import path
 
 # App
-from apps.draws.api.apiviews import DrawListView
+from apps.draws.api.apiviews import (DrawListView,
+                                     LatestDrawView)
 
 
 app_name = "lottomax"
@@ -13,4 +14,7 @@ urlpatterns = [
     path("draws/",
          DrawListView.as_view(),
          name="draw-list"),
+    path("draws/latest/",
+         LatestDrawView.as_view(),
+         name="draw-latest"),
 ]
