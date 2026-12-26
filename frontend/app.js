@@ -21,7 +21,9 @@
 			{
 				$routeProvider.when(
 					"/",
-					{templateUrl: STATIC_URL + "views/home.html"}
+					{controller: "HomeController",
+					 controllerAs: "home",
+					 templateUrl: STATIC_URL + "views/home.html"}
 				).when(
 					"/draws",
 					{templateUrl: STATIC_URL + "views/draws.html"}

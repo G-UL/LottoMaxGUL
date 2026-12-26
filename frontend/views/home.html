@@ -1,1 +1,47 @@
 <h1>Lotto Max results</h1>
+
+<p class="muted"
+   ng-if="home.loading">Loading the latest draw…</p>
+
+<p class="warning"
+   ng-bind="home.error"
+   ng-if="home.error"></p>
+
+<section ng-if="home.latest">
+	<h2>Latest draw</h2>
+
+	<p>
+		{{home.latest.date | date:"EEEE, MMMM d, y"}}
+		<span class="muted">(numbers 1–{{home.latest.era}})</span>
+	</p>
+
+	<div>
+		<span class="ball"
+			  ng-bind="number"
+			  ng-repeat="number in home.latest.numbers"></span>
+
+		<span class="ball bonus"
+			  ng-bind="home.latest.bonus"
+			  ng-if="home.latest.bonus !== null"
+			  title="Bonus number"></span>
+	</div>
+
+	<p class="muted">The last ball (gold) is the bonus number.</p>
+</section>
+
+<section>
+	<h2>Next draw</h2>
+
+	<p>{{home.nextDraw | date:"EEEE, MMMM d, y"}}</p>
+
+	<p class="muted">Draws are on Tuesdays and Fridays. Holiday schedule changes are not shown.</p>
+</section>
+
+<section>
+	<h2>More</h2>
+
+	<p>
+		<a href="#!/draws">All past draws</a> ·
+		<a href="#!/frequency">How often each number was drawn</a>
+	</p>
+</section>
