@@ -1,0 +1,180 @@
+/*
+ * LottoMaxGUL: app styles (no build step, plain CSS).
+ * Our own neutral look: no lottery operator logos, colours or images.
+ */
+:root
+{
+	--accent: #2F5D8A;
+	--bonus: #B7791F;
+	--line: #D9DEE3;
+	--muted: #616E7C;
+	--surface: #F5F7FA;
+	--text: #1F2933;
+}
+
+
+*
+{
+	box-sizing: border-box;
+}
+
+
+/* A full-height column keeps the footer at the bottom of short pages. */
+body
+{
+	color: var(--text);
+	display: flex;
+	flex-direction: column;
+	font-family: system-ui,
+				 -apple-system,
+				 "Segoe UI",
+				 Roboto,
+				 sans-serif;
+	line-height: 1.5;
+	margin: 0;
+	min-height: 100vh;
+}
+
+
+a
+{
+	color: var(--accent);
+}
+
+
+/* Header and navigation */
+header
+{
+	align-items: center;
+	background: var(--surface);
+	border-bottom: 1px solid var(--line);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.5rem;
+	padding: 0.75rem 1.5rem;
+}
+
+
+header > a
+{
+	color: var(--text);
+	font-size: 1.25rem;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+
+nav
+{
+	display: flex;
+	gap: 1rem;
+}
+
+
+nav a
+{
+	text-decoration: none;
+}
+
+
+nav a:hover
+{
+	text-decoration: underline;
+}
+
+
+/* Page content */
+main
+{
+	flex: 1;
+	margin: 0 auto;
+	max-width: 60rem;
+	padding: 1.5rem;
+	width: 100%;
+}
+
+
+h1
+{
+	font-size: 1.75rem;
+	margin-top: 0;
+}
+
+
+/* Number balls: <span class="ball">7</span>, <span class="ball bonus">12</span> */
+.ball
+{
+	align-items: center;
+	background: var(--accent);
+	border-radius: 50%;
+	color: #fff;
+	display: inline-flex;
+	font-weight: 700;
+	height: 2.5rem;
+	justify-content: center;
+	margin: 0.125rem;
+	width: 2.5rem;
+}
+
+
+.ball.bonus
+{
+	background: var(--bonus);
+}
+
+
+/* Tables */
+table
+{
+	border-collapse: collapse;
+	width: 100%;
+}
+
+
+th,
+td
+{
+	border-bottom: 1px solid var(--line);
+	padding: 0.5rem;
+	text-align: left;
+}
+
+
+th
+{
+	background: var(--surface);
+}
+
+
+/* Small helpers */
+.muted
+{
+	color: var(--muted);
+}
+
+
+.warning
+{
+	background: #FDF6E3;
+	border-left: 4px solid var(--bonus);
+	padding: 0.75rem 1rem;
+}
+
+
+/* Footer: attribution and notices (required on every page) */
+footer
+{
+	background: var(--surface);
+	border-top: 1px solid var(--line);
+	color: var(--muted);
+	font-size: 0.875rem;
+	margin-top: 2rem;
+	padding: 1rem 1.5rem;
+}
+
+
+footer p
+{
+	margin: 0.25rem auto;
+	max-width: 60rem;
+}
