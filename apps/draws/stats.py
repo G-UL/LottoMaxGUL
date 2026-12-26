@@ -5,6 +5,7 @@ number in play (49, 50 or 52) and numbers are the numbers counted for that draw.
 """
 # Python
 from collections import Counter
+from math import comb
 
 
 # Below this expected count, a ratio is mostly noise (see docs/SPEC.md, "Frequency").
@@ -43,5 +44,33 @@ def frequency(draws,
                      "expected": expected,
                      "ratio": counts[number] / expected,
                      "low_sample": expected < LOW_SAMPLE_EXPECTED})
+
+    return rows
+
+
+def odds(pool,
+         picks=7):
+    """Chance that one line of picks numbers matches k of the picks numbers drawn.
+
+    Hypergeometric: C(picks, k) * C(pool - picks, picks - k) / C(pool, picks), where
+    C(n, k) is the number of ways to choose k items from n (bonus not included).
+    Returns one dict per k, from picks down to 0: matches, ways, probability, one_in.
+    """
+
+    total = comb(pool,
+                 picks)
+    rows = []
+    for matches in reversed(range(picks + 1)):
+        # ways to pick the matching numbers from the drawn ones,
+        # times ways to pick the rest from the numbers not drawn
+        hits = comb(picks,
+                    matches)
+        misses = comb(pool - picks,
+                      picks - matches)
+        ways = hits * misses
+        rows.append({"matches": matches,
+                     "ways": ways,
+                     "probability": ways / total,
+                     "one_in": total / ways})
 
     return rows
