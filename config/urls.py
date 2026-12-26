@@ -1,4 +1,4 @@
-"""URL configuration: the admin and the Lotto Max API (see docs/SPEC.md)."""
+"""URL configuration: the admin, the Lotto Max API and the AngularJS page."""
 # Django
 from django.contrib import admin
 from django.urls import (include,
@@ -10,4 +10,6 @@ urlpatterns = [
          admin.site.urls),
     path("api/lotto-max/",
          include("apps.draws.api.urls")),
+    path("",
+         include("apps.draws.urls")),
 ]
