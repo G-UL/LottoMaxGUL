@@ -4,7 +4,8 @@ The shell page of the AngularJS app, rendered once by Django (apps/draws/views.p
 Django only fills in the static file paths here. Keep AngularJS expressions out of
 this file: the screens live in frontend/views/ and are served as static files.
 -->
-<html lang="en">
+<html lang="en"
+      ng-app="lottoMax">
 	<head>
 		<meta charset="utf-8">
 		<meta content="width=device-width, initial-scale=1"
@@ -49,5 +50,6 @@ this file: the screens live in frontend/views/ and are served as static files.
 		<script src="{% static 'vendor/angular-route/angular-route.min.js' %}"></script>
 		<script src="{% static 'vendor/chart.js/dist/Chart.min.js' %}"></script>
 		<script src="{% static 'vendor/angular-chart.js/dist/angular-chart.min.js' %}"></script>
+		<script src="{% static 'app.js' %}"></script>
 	</body>
 </html>
