@@ -1,0 +1,53 @@
+{% load static %}<!DOCTYPE html>
+<!--
+The shell page of the AngularJS app, rendered once by Django (apps/draws/views.py).
+Django only fills in the static file paths here. Keep AngularJS expressions out of
+this file: the screens live in frontend/views/ and are served as static files.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta content="width=device-width, initial-scale=1"
+			  name="viewport">
+		<meta content="Unofficial Lotto Max (Canada) winning numbers and statistics."
+			  name="description">
+		<title>LottoMaxGUL: unofficial Lotto Max results and statistics</title>
+	</head>
+
+	<body>
+		<header>
+			<a href="#!/">LottoMaxGUL</a>
+
+			<nav>
+				<a href="#!/">Home</a>
+				<a href="#!/draws">Draws</a>
+				<a href="#!/frequency">Frequency</a>
+			</nav>
+		</header>
+
+		<main>
+			<div ng-view></div>
+		</main>
+
+		<footer>
+			<p>
+				Data: <a href="https://lottizen.com"
+						 rel="noopener">Lottizen (https://lottizen.com)</a>,
+					  <a href="https://creativecommons.org/licenses/by/4.0/"
+						 rel="noopener">CC BY 4.0</a>.
+
+				Winning numbers originally published by OLG, BCLC, WCLC, Loto-Québec and Atlantic Lottery.
+			</p>
+
+			<p>Unofficial project. Not affiliated with or endorsed by OLG, BCLC or any lottery operator.</p>
+
+			<p>Draws are independent. Past frequency does not predict future results.</p>
+		</footer>
+
+		<!-- Chart.js must load before angular-chart.js. -->
+		<script src="{% static 'vendor/angular/angular.min.js' %}"></script>
+		<script src="{% static 'vendor/angular-route/angular-route.min.js' %}"></script>
+		<script src="{% static 'vendor/chart.js/dist/Chart.min.js' %}"></script>
+		<script src="{% static 'vendor/angular-chart.js/dist/angular-chart.min.js' %}"></script>
+	</body>
+</html>
