@@ -2,7 +2,8 @@
 from django.test import SimpleTestCase
 
 # App
-from apps.draws.stats import frequency
+from apps.draws.stats import (frequency,
+                              odds)
 
 
 ONE_TO_SEVEN = [1,
@@ -132,3 +133,53 @@ class FrequencyTests(SimpleTestCase):
         self.assertEqual(frequency([],
                                    picks=7),
                          [])
+
+
+class OddsTests(SimpleTestCase):
+
+    def test_reference_table(self):
+
+        # docs/SPEC.md, "Reference odds": "1 in X" for 7, 6, 5, 4 and 3 matches.
+        table = {50: [99_884_400,
+                      331_842,
+                      5_267,
+                      231,
+                      23],
+                 52: [133_784_560,
+                      424_713,
+                      6_435,
+                      269,
+                      26]}
+        for pool, one_in in table.items():
+            with self.subTest(pool=pool):
+                rows = odds(pool)
+                self.assertEqual([row["matches"] for row in rows[:5]],
+                                 [7,
+                                  6,
+                                  5,
+                                  4,
+                                  3])
+                self.assertEqual([round(row["one_in"]) for row in rows[:5]],
+                                 one_in)
+
+
+    def test_jackpot_is_one_combination(self):
+
+        jackpot = odds(52)[0]
+        self.assertEqual(jackpot["ways"],
+                         1)
+        self.assertEqual(jackpot["one_in"],
+                         133_784_560)
+
+
+    def test_probabilities_add_up_to_one(self):
+
+        for pool in (49,
+                     50,
+                     52):
+            with self.subTest(pool=pool):
+                rows = odds(pool)
+                self.assertEqual(len(rows),
+                                 8)
+                self.assertAlmostEqual(sum(row["probability"] for row in rows),
+                                       1.0)
