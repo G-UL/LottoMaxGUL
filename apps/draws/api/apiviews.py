@@ -1,6 +1,7 @@
 """Lotto Max API views: DRF APIViews only (see docs/SPEC.md, "REST API")."""
 # Python
 from datetime import date
+from math import comb
 
 # Package
 from rest_framework import generics
@@ -14,21 +15,24 @@ from apps.draws.api.serializers import LottoMaxDrawSerializer
 from apps.draws.eras import ERAS
 from apps.draws.models import LottoMaxDraw
 from apps.draws.stats import (LOW_SAMPLE_EXPECTED,
-                              frequency)
+                              frequency,
+                              odds)
 
 
+DEFAULT_POOL = "52"
 MAIN_PICKS = 7
 WITH_BONUS_PICKS = 8
 BOOLEANS = {"true": True,
             "false": False}
 
 
-def parse_era(value):
-    """Return value as an era (49, 50 or 52), or raise a 400 error."""
+def parse_era(value,
+              name="era"):
+    """Return value as an era (49, 50 or 52), or raise a 400 error for the parameter name."""
 
     if (value not in [str(era) for era in ERAS]):
 
-        raise ValidationError({"era": f"Must be one of {', '.join(str(era) for era in ERAS)}."})
+        raise ValidationError({name: f"Must be one of {', '.join(str(era) for era in ERAS)}."})
 
     return int(value)
 
@@ -171,3 +175,23 @@ class FrequencyView(APIView):
                          "draws": len(data),
                          "low_sample_below": LOW_SAMPLE_EXPECTED,
                          "numbers": [rounded(row) for row in rows]})
+
+
+class OddsView(APIView):
+    """GET /api/lotto-max/stats/odds/?pool=52 (one line, bonus not included)."""
+
+
+    def get(self,
+            request):
+
+        pool = parse_era(request.query_params.get("pool",
+                                                  DEFAULT_POOL),
+                         name="pool")
+        rows = odds(pool,
+                    picks=MAIN_PICKS)
+
+        return Response({"pool": pool,
+                         "picks": MAIN_PICKS,
+                         "combinations": comb(pool,
+                                              MAIN_PICKS),
+                         "odds": rows})
