@@ -8,6 +8,7 @@ from apps.draws.tests.factories import (BONUS,
 
 
 FREQUENCY_URL = "/api/lotto-max/stats/frequency/"
+ODDS_URL = "/api/lotto-max/stats/odds/"
 BAD_QUERIES = ["?era=51",
                "?last=0",
                "?last=-3",
@@ -118,3 +119,44 @@ class FrequencyApiTests(TestCase):
                          0)
         self.assertEqual(body["numbers"],
                          [])
+
+
+class OddsApiTests(TestCase):
+
+    def test_default_pool_is_52(self):
+
+        body = self.client.get(ODDS_URL).json()
+        self.assertEqual(body["pool"],
+                         52)
+        self.assertEqual(body["picks"],
+                         7)
+        self.assertEqual(body["combinations"],
+                         133_784_560)
+        self.assertEqual(len(body["odds"]),
+                         8)
+        self.assertEqual(body["odds"][0],
+                         {"matches": 7,
+                          "ways": 1,
+                          "probability": 1 / 133_784_560,
+                          "one_in": 133_784_560})
+
+
+    def test_pool_50(self):
+
+        body = self.client.get(ODDS_URL + "?pool=50").json()
+        self.assertEqual(body["combinations"],
+                         99_884_400)
+        self.assertEqual(round(body["odds"][4]["one_in"]),
+                         23)
+
+
+    def test_bad_pool(self):
+
+        for query in ["?pool=51",
+                      "?pool=abc"]:
+            with self.subTest(query=query):
+                response = self.client.get(ODDS_URL + query)
+                self.assertEqual(response.status_code,
+                                 400)
+                self.assertIn("pool",
+                              response.json())
