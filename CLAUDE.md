@@ -28,7 +28,12 @@ lottomaxgul/
 │       │   └── lottomax.py # LottoMaxDraw, LottoMaxNumber
 │       ├── eras.py         # date -> number range (era)
 │       ├── stats.py        # statistics (pure functions, easy to test)
-│       ├── api/            # DRF serializers, views, urls
+│       ├── api/
+│       │   ├── serializers.py  # DRF serializers
+│       │   ├── apiviews.py     # DRF APIViews only (incl. generic views like ListAPIView)
+│       │   ├── viewsets.py     # DRF ViewSets only (when needed)
+│       │   └── urls.py         # mounted at /api/lotto-max/
+│       ├── views.py        # Django template views only (never DRF views)
 │       ├── management/commands/
 │       │   ├── import_kaggle.py    # download CSV + import (safe to run repeatedly)
 │       │   └── validate_draws.py   # data validation
