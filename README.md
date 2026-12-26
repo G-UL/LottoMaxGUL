@@ -44,6 +44,11 @@ python manage.py runserver
 It is safe to run again at any time. `validate_draws` then checks the imported data. See [docs/DATA.md](docs/DATA.md#commands) for every
 command, its options and the data files.
 
+## API
+
+The REST API lives under `/api/lotto-max/` (draws, latest draw, number frequency, odds).
+See [docs/API.md](docs/API.md) for every endpoint, its parameters and example responses.
+
 ## Data and attribution
 
 Draw data: [Lottizen](https://lottizen.com), *Canada Lottery Draw History* on Kaggle, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
