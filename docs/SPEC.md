@@ -136,14 +136,22 @@ The warning must be impossible to miss:
 
 ## Frontend views (AngularJS, ngRoute)
 
-1. **`#!/` Home**: latest winning numbers card, next draw date (Tuesday/Friday), main links
-2. **`#!/draws`**: draw list table (era filter, date range, pagination)
-3. **`#!/frequency`**: per-number frequency bar chart
-   - Era toggle (49 / 50 / 52 / all)
-   - "Count / frequency / ratio" toggle; the all-eras view defaults to ratio
-   - Expected reference line (expected count, or 1.0 for ratio)
-   - Numbers with `low_sample` are drawn faded and labelled "too few draws"
-   - Last N draws filter
+1. **`#!/` Home**: latest winning numbers card, next draw date (Tuesday/Friday; holiday
+   changes not known), main links
+2. **`#!/draws`**: draw list table (era filter, date range); numbered pager (first, last and
+   2 pages around the current one, "…" for gaps), Newer/Older buttons and "Go to page"
+3. **`#!/frequency`**: per-number frequency, independence notice at the top
+   - Filters: era (49 / 50 / 52 / all), last N draws, include bonus; a summary line shows
+     what the API used
+   - Chart switch, one chart at a time (default: ratio):
+     - **Compared with chance**: ratio bars, fair across eras
+     - **Times drawn**: count bars
+   - "Show expected line" checkbox (on by default): a gold line at 1.0 on the ratio chart and
+     at the expected count on the count chart (stepped, so the drops at 50 and 51–52 show)
+   - All 52 numbers labelled on the x-axis; bars are never faded. `low_sample` numbers are
+     named under the ratio chart ("Too few draws to judge: 51, 52") and in the tooltip;
+     when every number is low sample, the note says so and suggests more draws
+   - Raw `frequency` is not charted (only comparable within one era)
 4. **`#!/odds`**: odds table comparing the old (50) and new (52) formats
 5. **`#!/check`**: enter 7 numbers → past match results
 6. **`#!/stats`**: hot/cold, pairs table (heatmap style), sum distribution, odd/even ratio

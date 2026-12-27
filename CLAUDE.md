@@ -34,11 +34,18 @@ lottomaxgul/
 │       │   ├── viewsets.py     # DRF ViewSets only (when needed)
 │       │   └── urls.py         # mounted at /api/lotto-max/
 │       ├── views.py        # Django template views only (never DRF views)
+│       ├── urls.py         # page routes, mounted at / (IndexView)
 │       ├── management/commands/
 │       │   ├── import_kaggle.py    # download CSV + import (safe to run repeatedly)
 │       │   └── validate_draws.py   # data validation
 │       └── tests/
-├── frontend/               # AngularJS app (index.html, app.js, views/, components/)
+├── frontend/               # AngularJS app, served as static files
+│   ├── index.html          # shell page: the only Django template here (nav, ng-view, footer)
+│   ├── app.js              # module, constants (API_URL, ERAS), routes
+│   ├── services/api.js     # LottoMaxApi: the only place that calls $http
+│   ├── controllers/        # one file per controller (home, draws, frequency, nav)
+│   ├── views/              # route templates (plain static HTML, not Django templates)
+│   └── css/app.css
 ├── data/raw/               # downloaded CSVs (not committed)
 ├── docs/SPEC.md
 ├── Dockerfile              # node stage (npm install) + python stage
@@ -55,6 +62,25 @@ STATICFILES_DIRS = [
     ("vendor", BASE_DIR / "node_modules"),
 ]
 ```
+
+## Frontend rules
+
+- **No `{{ }}` in `frontend/index.html`.** Django renders that file, so it would eat AngularJS
+  expressions (`{{item}}` silently becomes ""). Use `ng-class` / `ng-bind` there, or put the
+  markup in `views/`. A test checks the source file (`apps/draws/tests/test_views.py`).
+- `views/*.html` are static files loaded by ngRoute, so `{{ }}` is fine there.
+- Controllers use `controllerAs` (e.g. `home`, `draws`, `frequency`) and the array form for
+  injection (`["$http", function ($http) {...}]`), so the code survives minification.
+- Only `LottoMaxApi` (`services/api.js`) calls `$http`. Its methods resolve with the response
+  body and reject with a message to show the user.
+- When a page can send overlapping requests (filters, paging), only the newest response may
+  update it (a `requestId` counter, see `controllers/draws.js`).
+- Loading: `<p class="loader" ng-if="..." role="status">Loading…</p>` (fades in after 0.3 s).
+- Charts: swap them with `ng-if`, not `ng-show` (Chart.js 2 cannot size a hidden chart). In a
+  mixed chart, Chart.js 2 draws the first dataset on top, so lines go before bars.
+- `STATIC_URL` (`app.js`) and `PAGE_SIZE` (`controllers/draws.js`) must match `config/settings.py`.
+- Run the dev server and hard-reload (Cmd+Shift+R) after changing frontend files; browsers
+  cache static files.
 
 ## Data rules (important)
 
@@ -193,3 +219,38 @@ Follow the user's style (see `apps/draws/eras.py`):
   ```
 - Double quotes, 4-space indents.
 - More rules may come; when in doubt, copy the style of `apps/draws/eras.py`.
+
+## Code style (JavaScript, HTML, CSS)
+
+Follow the user's style (see `frontend/controllers/frequency.js`, `frontend/views/draws.html`
+and `frontend/css/app.css`). The Python rules carry over where they fit: wrap 2+ items one per
+line, the operator ends a wrapped line, never use `>` or `>=`, double quotes.
+
+- **All three**: tabs for indentation (spaces only to line up a wrapped item).
+- **JavaScript**:
+  - Each file is wrapped in `(` `function ()` `{` `"use strict"; ...` `}` `)();`.
+  - Braces on their own line (Allman). Named functions put `function` on its own line:
+    ```js
+    function
+    nextDrawDate(from)
+    {
+    ```
+  - Promise callbacks are named: `function successCallback(data)`, `function errorCallback(message)`
+    (again with `function` on its own line).
+  - Short calls wrap like Python, aligned with the first item: `get("draws/",` / `params)`.
+    AngularJS registration and calls whose arguments are functions or objects open the
+    parenthesis, put each argument on its own line, and close it on its own line:
+    `angular.module(` / `"lottoMax"` / `).controller(` / ... / `);`.
+  - Objects with 2+ keys: one key per line, aligned, keys in alphabetical order
+    (also the `vm.x = ...` assignments at the top of a controller).
+  - One blank line before a `return` that follows a block; two blank lines between functions.
+- **HTML**:
+  - Attributes in alphabetical order; with 2+ attributes, one per line, aligned with the first.
+  - With 2+ classes, one class per line (`class="chart` / `chart-bar"`).
+  - A wrapped element puts its text on its own line and the closing tag on its own line.
+  - One blank line between sibling blocks. Void elements close with ` />` (`<input ... />`).
+  - Inside `{{ }}`, no spaces: `{{draw.date | date:"EEE, MMM d, y"}}`.
+- **CSS**:
+  - `{` on its own line; properties (and custom properties) in alphabetical order.
+  - Uppercase hex colours (`#2F5D8A`); multi-value lists such as `font-family` one per line.
+  - Two blank lines between rules; a section comment sits directly above its first rule.

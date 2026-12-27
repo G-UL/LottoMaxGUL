@@ -4,10 +4,17 @@ Unofficial, open-source Lotto Max results and statistics, built with Django and 
 
 > **Unofficial project.** Not affiliated with or endorsed by OLG, BCLC, WCLC, Loto-Québec, Atlantic Lottery or any lottery operator. Always confirm results with the official operator.
 
-## Features (planned)
+## Features
 
-- Winning numbers and draw dates since 2009
-- Number frequency charts, split by number range (1-49, 1-50, 1-52)
+Available now (open http://localhost:8000 after the quick start):
+
+- **Home**: the latest winning numbers and the next draw date
+- **Draws**: every draw since 2009, filtered by number range and date, with page numbers
+- **Frequency**: how often each number was drawn, compared with chance so the 1-49, 1-50
+  and 1-52 ranges can be compared fairly; filters for range, last N draws and the bonus number
+
+Planned:
+
 - Odds tables (old 1-50 vs new 1-52 format)
 - "Check my numbers" against past draws
 - Hot/cold numbers, common pairs, sum and odd/even distributions
