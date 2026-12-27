@@ -31,7 +31,9 @@
 					 templateUrl: STATIC_URL + "views/draws.html"}
 				).when(
 					"/frequency",
-					{templateUrl: STATIC_URL + "views/frequency.html"}
+					{controller: "FrequencyController",
+					 controllerAs: "frequency",
+					 templateUrl: STATIC_URL + "views/frequency.html"}
 				).otherwise(
 					{redirectTo: "/"}
 				);

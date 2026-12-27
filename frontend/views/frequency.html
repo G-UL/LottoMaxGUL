@@ -1,1 +1,64 @@
 <h1>Number frequency</h1>
+
+<p class="warning">Draws are independent. Past frequency does not predict future results.</p>
+
+<div>
+	<p class="warning"
+	   ng-bind="frequency.error"
+	   ng-if="frequency.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="frequency.loading"
+	   role="status">
+		Loading frequency…
+	</p>
+</div>
+
+<div ng-if="frequency.result">
+	<p class="muted">
+		All eras, {{frequency.result.draws | number}} draws, bonus number not counted.
+	</p>
+
+	<section>
+		<h2>Compared with chance</h2>
+
+		<p class="muted">
+			Ratio = times drawn ÷ times expected. 1.0 means a number came up exactly as
+			often as chance predicts. This is fair across eras, so 50, 51 and 52 can be
+			compared with the rest.
+		</p>
+
+		<canvas class="chart
+					   chart-bar"
+				chart-data="frequency.ratio.data"
+				chart-dataset-override="frequency.ratio.datasetOverride"
+				chart-labels="frequency.labels"
+				chart-options="frequency.ratio.options">
+		</canvas>
+
+		<p class="muted"
+		   ng-if="frequency.lowSample.length">
+			Too few draws to judge: {{frequency.lowSample.join(", ")}}
+			(expected fewer than {{frequency.result.low_sample_below}} times so far).
+		</p>
+	</section>
+
+	<section>
+		<h2>Times drawn</h2>
+
+		<p class="muted">
+			Bars: times drawn. Line: times expected by chance. 50 joined on 2019-05-14 and
+			51–52 on 2026-04-14, so they had fewer chances and their bars are shorter.
+		</p>
+
+		<canvas class="chart
+					   chart-bar"
+				chart-data="frequency.count.data"
+				chart-dataset-override="frequency.count.datasetOverride"
+				chart-labels="frequency.labels"
+				chart-options="frequency.count.options"
+				chart-series="frequency.count.series">
+		</canvas>
+	</section>
+</div>

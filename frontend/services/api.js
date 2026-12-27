@@ -88,6 +88,17 @@
 							return get("draws/",
 							           params);
 						},
+						/*
+						 * Per-number statistics: {era, last, include_bonus, draws,
+						 * low_sample_below, numbers: [{number, count, opportunities,
+						 * frequency, expected, ratio, low_sample}]}.
+						 * params: era, last, include_bonus.
+						 */
+						frequency: function (params)
+						{
+							return get("stats/frequency/",
+							           params);
+						},
 						latestDraw: function ()
 						{
 							return get("draws/latest/");
