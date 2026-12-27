@@ -26,7 +26,9 @@
 					 templateUrl: STATIC_URL + "views/home.html"}
 				).when(
 					"/draws",
-					{templateUrl: STATIC_URL + "views/draws.html"}
+					{controller: "DrawsController",
+					 controllerAs: "draws",
+					 templateUrl: STATIC_URL + "views/draws.html"}
 				).when(
 					"/frequency",
 					{templateUrl: STATIC_URL + "views/frequency.html"}

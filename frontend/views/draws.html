@@ -1,1 +1,131 @@
 <h1>Draws</h1>
+
+<form class="filters"
+	  ng-submit="draws.apply()">
+	<label>
+		Era
+		<select ng-model="draws.filters.era"
+				ng-options="era.value as era.label for era in draws.eras">
+		</select>
+	</label>
+
+	<label>
+		From
+		<input ng-model="draws.filters.from"
+			   type="date" />
+	</label>
+
+	<label>
+		To
+		<input ng-model="draws.filters.to"
+			   type="date" />
+	</label>
+
+	<button type="submit">Apply</button>
+
+	<button ng-click="draws.reset()"
+			type="button">
+		Reset
+	</button>
+</form>
+
+<div>
+	<p class="warning"
+	   ng-bind="draws.error"
+	   ng-if="draws.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="draws.loading"
+	   role="status">
+		Loading draws…
+	</p>
+
+	<p class="muted"
+	   ng-if="!draws.loading &&
+			  !draws.error &&
+			  !draws.results.length">
+		No draws match these filters.
+	</p>
+</div>
+
+<div ng-if="draws.results.length">
+	<p class="muted">
+		Showing {{draws.firstRow()}}–{{draws.lastRow()}} of {{draws.count | number}} draws
+	</p>
+
+	<table>
+		<thead>
+			<tr>
+				<th>Date</th>
+				<th>Numbers</th>
+				<th>Bonus</th>
+				<th>Range</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			<tr ng-repeat="draw in draws.results">
+				<td>{{draw.date | date:"EEE, MMM d, y"}}</td>
+
+				<td>
+					<span class="ball"
+						  ng-bind="number"
+						  ng-repeat="number in draw.numbers">
+					</span>
+				</td>
+
+				<td>
+					<span class="ball bonus"
+						  ng-bind="draw.bonus"
+						  ng-if="draw.bonus !== null">
+					</span>
+				</td>
+
+				<td>1–{{draw.era}}</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<nav aria-label="Pages"
+		 class="pager">
+		<button ng-click="draws.goTo(draws.page - 1)"
+				ng-disabled="draws.page <= 1 ||
+							 draws.loading"
+				type="button">← Newer</button>
+
+		<span ng-repeat="item in draws.pageItems track by $index">
+			<span class="muted"
+				  ng-if="item === null">…</span>
+
+			<button ng-attr-aria-current="{{item === draws.page ?
+											'page' :
+											undefined}}"
+					ng-class="{current: item === draws.page}"
+					ng-click="draws.goTo(item)"
+					ng-disabled="draws.loading"
+					ng-if="item !== null"
+					type="button">{{item}}</button>
+		</span>
+
+		<button ng-click="draws.goTo(draws.page + 1)"
+				ng-disabled="draws.totalPages <= draws.page ||
+							 draws.loading"
+				type="button">Older →</button>
+	</nav>
+
+	<form class="pager"
+		  ng-submit="draws.goTo(draws.jumpTo)">
+		<label>
+			Go to page
+			<input max="{{draws.totalPages}}"
+				   min="1"
+				   ng-model="draws.jumpTo"
+				   type="number" />
+		</label>
+
+		<span class="muted">of {{draws.totalPages}}</span>
+
+		<button type="submit">Go</button>
+	</form>
+</div>

@@ -79,6 +79,15 @@
 
 
 					return {
+						/*
+						 * One page of draws, newest first: {count, next, previous, results}.
+						 * params: era, from, to (YYYY-MM-DD), page.
+						 */
+						draws: function (params)
+						{
+							return get("draws/",
+							           params);
+						},
 						latestDraw: function ()
 						{
 							return get("draws/latest/");
