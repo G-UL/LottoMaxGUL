@@ -219,3 +219,38 @@ Follow the user's style (see `apps/draws/eras.py`):
   ```
 - Double quotes, 4-space indents.
 - More rules may come; when in doubt, copy the style of `apps/draws/eras.py`.
+
+## Code style (JavaScript, HTML, CSS)
+
+Follow the user's style (see `frontend/controllers/frequency.js`, `frontend/views/draws.html`
+and `frontend/css/app.css`). The Python rules carry over where they fit: wrap 2+ items one per
+line, the operator ends a wrapped line, never use `>` or `>=`, double quotes.
+
+- **All three**: tabs for indentation (spaces only to line up a wrapped item).
+- **JavaScript**:
+  - Each file is wrapped in `(` `function ()` `{` `"use strict"; ...` `}` `)();`.
+  - Braces on their own line (Allman). Named functions put `function` on its own line:
+    ```js
+    function
+    nextDrawDate(from)
+    {
+    ```
+  - Promise callbacks are named: `function successCallback(data)`, `function errorCallback(message)`
+    (again with `function` on its own line).
+  - Short calls wrap like Python, aligned with the first item: `get("draws/",` / `params)`.
+    AngularJS registration and calls whose arguments are functions or objects open the
+    parenthesis, put each argument on its own line, and close it on its own line:
+    `angular.module(` / `"lottoMax"` / `).controller(` / ... / `);`.
+  - Objects with 2+ keys: one key per line, aligned, keys in alphabetical order
+    (also the `vm.x = ...` assignments at the top of a controller).
+  - One blank line before a `return` that follows a block; two blank lines between functions.
+- **HTML**:
+  - Attributes in alphabetical order; with 2+ attributes, one per line, aligned with the first.
+  - With 2+ classes, one class per line (`class="chart` / `chart-bar"`).
+  - A wrapped element puts its text on its own line and the closing tag on its own line.
+  - One blank line between sibling blocks. Void elements close with ` />` (`<input ... />`).
+  - Inside `{{ }}`, no spaces: `{{draw.date | date:"EEE, MMM d, y"}}`.
+- **CSS**:
+  - `{` on its own line; properties (and custom properties) in alphabetical order.
+  - Uppercase hex colours (`#2F5D8A`); multi-value lists such as `font-family` one per line.
+  - Two blank lines between rules; a section comment sits directly above its first rule.
