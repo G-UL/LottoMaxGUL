@@ -1,8 +1,9 @@
 /*
  * Frequency page: how often each number was drawn (GET stats/frequency/).
- * Two charts:
- * - ratio: count / expected, fair across the 1–49, 1–50 and 1–52 eras
- * - count: times drawn, with the expected count as a line
+ * Two charts, each with a gold "expected" line that can be hidden:
+ * - ratio: count / expected, fair across the 1–49, 1–50 and 1–52 eras (line at 1.0)
+ * - count: times drawn (line at the expected count)
+ * Filters: era, last N draws, include the bonus number.
  */
 (
 	function ()
@@ -42,7 +43,7 @@
 							return "Number " + items[0].xLabel;
 						}
 					},
-					// Last dataset first: "Drawn" above "Expected" in the count chart.
+					// Last dataset first: the bar above the expected line.
 					itemSort: function (a,
 										b)
 					{
@@ -55,20 +56,69 @@
 		}
 
 
+		/*
+		 * Series 0: the gold expected line. Series 1: the blue bars.
+		 * Chart.js 2 draws the first dataset on top, so the line comes first.
+		 * hidden: true hides the line and drops it from the tooltip.
+		 */
+		function
+		datasetOverride()
+		{
+			return [{backgroundColor: EXPECTED,
+					 borderColor: EXPECTED,
+					 borderWidth: 2,
+					 fill: false,
+					 hidden: false,
+					 pointRadius: 0,
+					 steppedLine: "middle",
+					 type: "line"},
+					{backgroundColor: ACCENT,
+					 borderWidth: 0,
+					 hoverBackgroundColor: ACCENT_HOVER,
+					 type: "bar"}];
+		}
+
+
+		/*
+		 * One value per number from the API rows, e.g. pluck(rows, "count").
+		 */
+		function
+		pluck(rows,
+			  key)
+		{
+			return rows.map(
+				function (row)
+				{
+					return row[key];
+				}
+			);
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
 			"FrequencyController",
 			[
+				"ERAS",
 				"LottoMaxApi",
-				function (LottoMaxApi)
+				function (ERAS,
+						  LottoMaxApi)
 				{
 					var vm = this;
+					// Only the newest request may update the page (fast clicks).
+					var requestId = 0;
+					vm.eras = ERAS;
 					vm.error = null;
+					vm.filters = {era: "",
+								  includeBonus: false,
+								  last: null};
 					vm.labels = [];
-					vm.loading = true;
+					vm.loading = false;
 					vm.lowSample = [];
 					vm.result = null;
+					vm.showExpected = true;
+					vm.summary = "";
 
 
 					/*
@@ -83,16 +133,21 @@
 
 					vm.ratio = {
 						data: [],
-						datasetOverride: {backgroundColor: ACCENT,
-										  hoverBackgroundColor: ACCENT_HOVER},
+						datasetOverride: datasetOverride(),
 						options: chartOptions(
 							"Ratio (1.0 = as chance predicts)",
 							function (item)
 							{
 								var row = rowFor(item);
-								var text = "Ratio " + row.ratio +
-										   " (drawn " + row.count +
-										   " times, expected " + row.expected.toFixed(1) + ")";
+								var text;
+								if (item.datasetIndex === 0)
+								{
+									return "Expected 1.0";
+								}
+
+								text = "Ratio " + row.ratio +
+									   " (drawn " + row.count +
+									   " times, expected " + row.expected.toFixed(1) + ")";
 								if (row.low_sample)
 								{
 									text += ", too few draws to judge";
@@ -100,23 +155,13 @@
 
 								return text;
 							}
-						)
+						),
+						series: ["Expected",
+								 "Ratio"]
 					};
 					vm.count = {
 						data: [],
-						// Series 0: line (expected). Series 1: bars (times drawn).
-						// Chart.js 2 draws the first dataset on top, so the line comes first.
-						datasetOverride: [{backgroundColor: EXPECTED,
-										   borderColor: EXPECTED,
-										   borderWidth: 2,
-										   fill: false,
-										   pointRadius: 0,
-										   steppedLine: "middle",
-										   type: "line"},
-										  {backgroundColor: ACCENT,
-										   borderWidth: 0,
-										   hoverBackgroundColor: ACCENT_HOVER,
-										   type: "bar"}],
+						datasetOverride: datasetOverride(),
 						options: chartOptions(
 							"Times drawn",
 							function (item)
@@ -136,59 +181,148 @@
 					};
 
 
-					LottoMaxApi.frequency().then(
-						function
-						successCallback(data)
-						{
-							var numbers = data.numbers;
-							vm.result = data;
-							vm.labels = numbers.map(
-								function (row)
+					/*
+					 * "1–50 era, last 100 draws, bonus number counted", from what the
+					 * API actually used (so it always matches the charts).
+					 */
+					function
+					describe(data)
+					{
+						var parts = [];
+						parts.push(data.era ?
+								   "1–" + data.era + " era" :
+								   "All eras");
+						parts.push(data.last ?
+								   "last " + data.draws + " draws" :
+								   data.draws.toLocaleString("en-CA") + " draws");
+						parts.push(data.include_bonus ?
+								   "bonus number counted" :
+								   "bonus number not counted");
+
+						return parts.join(", ") + ".";
+					}
+
+
+					function
+					show(data)
+					{
+						var numbers = data.numbers;
+						vm.result = data;
+						vm.summary = describe(data);
+						vm.labels = pluck(numbers,
+										  "number");
+						vm.lowSample = numbers.filter(
+							function (row)
+							{
+								return row.low_sample;
+							}
+						).map(
+							function (row)
+							{
+								return row.number;
+							}
+						);
+						vm.ratio.data = [
+							numbers.map(
+								function ()
 								{
-									return row.number;
+									return 1;
 								}
-							);
-							vm.lowSample = numbers.filter(
-								function (row)
+							),
+							pluck(numbers,
+								  "ratio")
+						];
+						vm.count.data = [pluck(numbers,
+											   "expected"),
+										 pluck(numbers,
+											   "count")];
+					}
+
+
+					function
+					load()
+					{
+						var id = ++requestId;
+						vm.error = null;
+						vm.loading = true;
+						LottoMaxApi.frequency({
+							era: vm.filters.era ||
+								 undefined,
+							include_bonus: vm.filters.includeBonus ||
+										   undefined,
+							last: vm.filters.last ||
+								  undefined
+						}).then(
+							function
+							successCallback(data)
+							{
+								if (id !== requestId)
 								{
-									return row.low_sample;
+									return;
 								}
-							).map(
-								function (row)
+
+								show(data);
+							},
+							function
+							errorCallback(message)
+							{
+								if (id !== requestId)
 								{
-									return row.number;
+									return;
 								}
-							);
-							vm.ratio.data = numbers.map(
-								function (row)
+
+								vm.error = message;
+								vm.result = null;
+							}
+						).finally(
+							function ()
+							{
+								if (id === requestId)
 								{
-									return row.ratio;
+									vm.loading = false;
 								}
-							);
-							vm.count.data = [numbers.map(
-												 function (row)
-												 {
-													 return row.expected;
-												 }
-											 ),
-											 numbers.map(
-												 function (row)
-												 {
-													 return row.count;
-												 }
-											 )];
-						},
-						function
-						errorCallback(message)
-						{
-							vm.error = message;
-						}
-					).finally(
-						function ()
-						{
-							vm.loading = false;
-						}
-					);
+							}
+						);
+					}
+
+
+					/*
+					 * True when every number has too few draws (e.g. a small "last N").
+					 */
+					vm.allLowSample = function ()
+					{
+						return Boolean(vm.result) &&
+							   vm.lowSample.length === vm.result.numbers.length;
+					};
+
+
+					vm.apply = function ()
+					{
+						load();
+					};
+
+
+					vm.reset = function ()
+					{
+						vm.filters = {era: "",
+									  includeBonus: false,
+									  last: null};
+						load();
+					};
+
+
+					/*
+					 * The "Show expected line" checkbox: both charts, no new request.
+					 * angular-chart watches datasetOverride and redraws the chart.
+					 */
+					vm.toggleExpected = function ()
+					{
+						vm.ratio.datasetOverride[0].hidden = !vm.showExpected;
+						vm.count.datasetOverride[0].hidden = !vm.showExpected;
+					};
+
+
+					load();
 				}
 			]
 		);

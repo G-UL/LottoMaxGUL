@@ -2,6 +2,42 @@
 
 <p class="warning">Draws are independent. Past frequency does not predict future results.</p>
 
+<form class="filters"
+	  name="filterForm"
+	  ng-submit="filterForm.$valid && frequency.apply()">
+	<label>
+		Era
+		<select ng-model="frequency.filters.era"
+				ng-options="era.value as era.label for era in frequency.eras">
+		</select>
+	</label>
+
+	<label>
+		Last N draws
+		<input min="1"
+			   ng-model="frequency.filters.last"
+			   placeholder="All"
+			   step="1"
+			   type="number" />
+	</label>
+
+	<label class="checkbox">
+		<input ng-model="frequency.filters.includeBonus"
+			   type="checkbox" />
+		Include bonus number
+	</label>
+
+	<button ng-disabled="filterForm.$invalid"
+			type="submit">
+		Apply
+	</button>
+
+	<button ng-click="frequency.reset()"
+			type="button">
+		Reset
+	</button>
+</form>
+
 <div>
 	<p class="warning"
 	   ng-bind="frequency.error"
@@ -16,9 +52,16 @@
 </div>
 
 <div ng-if="frequency.result">
-	<p class="muted">
-		All eras, {{frequency.result.draws | number}} draws, bonus number not counted.
+	<p class="muted"
+	   ng-bind="frequency.summary">
 	</p>
+
+	<label class="checkbox">
+		<input ng-change="frequency.toggleExpected()"
+			   ng-model="frequency.showExpected"
+			   type="checkbox" />
+		Show expected line (gold)
+	</label>
 
 	<section>
 		<h2>Compared with chance</h2>
@@ -34,11 +77,19 @@
 				chart-data="frequency.ratio.data"
 				chart-dataset-override="frequency.ratio.datasetOverride"
 				chart-labels="frequency.labels"
-				chart-options="frequency.ratio.options">
+				chart-options="frequency.ratio.options"
+				chart-series="frequency.ratio.series">
 		</canvas>
 
 		<p class="muted"
-		   ng-if="frequency.lowSample.length">
+		   ng-if="frequency.allLowSample()">
+			Every number has too few draws to judge (each expected fewer than
+			{{frequency.result.low_sample_below}} times). Choose more draws for a fairer picture.
+		</p>
+
+		<p class="muted"
+		   ng-if="frequency.lowSample.length &&
+				  !frequency.allLowSample()">
 			Too few draws to judge: {{frequency.lowSample.join(", ")}}
 			(expected fewer than {{frequency.result.low_sample_below}} times so far).
 		</p>
@@ -47,9 +98,16 @@
 	<section>
 		<h2>Times drawn</h2>
 
-		<p class="muted">
+		<p class="muted"
+		   ng-if="!frequency.result.era">
 			Bars: times drawn. Line: times expected by chance. 50 joined on 2019-05-14 and
 			51–52 on 2026-04-14, so they had fewer chances and their bars are shorter.
+		</p>
+
+		<p class="muted"
+		   ng-if="frequency.result.era">
+			Bars: times drawn. Line: times expected by chance. Within one era every number
+			had the same chances, so the line is flat.
 		</p>
 
 		<canvas class="chart
