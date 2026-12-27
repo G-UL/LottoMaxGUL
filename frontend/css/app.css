@@ -218,7 +218,32 @@ select
 }
 
 
-.pager .current
+/* Chart switch and the expected-line checkbox above the frequency charts */
+.chart-controls
+{
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.5rem;
+	margin: 1rem 0;
+}
+
+
+/* Joined buttons: [Compared with chance][Times drawn] */
+.switch
+{
+	display: inline-flex;
+}
+
+
+.switch button + button
+{
+	margin-left: -1px;
+}
+
+
+.pager .current,
+.switch .current
 {
 	background: var(--accent);
 	border-color: var(--accent);

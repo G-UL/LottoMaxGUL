@@ -56,14 +56,34 @@
 	   ng-bind="frequency.summary">
 	</p>
 
-	<label class="checkbox">
-		<input ng-change="frequency.toggleExpected()"
-			   ng-model="frequency.showExpected"
-			   type="checkbox" />
-		Show expected line (gold)
-	</label>
+	<div class="chart-controls">
+		<div aria-label="Chart"
+			 class="switch"
+			 role="group">
+			<button aria-pressed="{{frequency.chart === 'ratio'}}"
+					ng-class="{current: frequency.chart === 'ratio'}"
+					ng-click="frequency.chart = 'ratio'"
+					type="button">
+				Compared with chance
+			</button>
 
-	<section>
+			<button aria-pressed="{{frequency.chart === 'count'}}"
+					ng-class="{current: frequency.chart === 'count'}"
+					ng-click="frequency.chart = 'count'"
+					type="button">
+				Times drawn
+			</button>
+		</div>
+
+		<label class="checkbox">
+			<input ng-change="frequency.toggleExpected()"
+				   ng-model="frequency.showExpected"
+				   type="checkbox" />
+			Show expected line (gold)
+		</label>
+	</div>
+
+	<section ng-if="frequency.chart === 'ratio'">
 		<h2>Compared with chance</h2>
 
 		<p class="muted">
@@ -95,7 +115,7 @@
 		</p>
 	</section>
 
-	<section>
+	<section ng-if="frequency.chart === 'count'">
 		<h2>Times drawn</h2>
 
 		<p class="muted"

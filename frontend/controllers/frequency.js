@@ -108,6 +108,10 @@
 					var vm = this;
 					// Only the newest request may update the page (fast clicks).
 					var requestId = 0;
+					// The chart switch: "ratio" (compared with chance) or "count" (times drawn).
+					// The view swaps charts with ng-if: Chart.js 2 cannot size a chart
+					// created inside a hidden (ng-show) element.
+					vm.chart = "ratio";
 					vm.eras = ERAS;
 					vm.error = null;
 					vm.filters = {era: "",
