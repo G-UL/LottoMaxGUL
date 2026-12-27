@@ -1,7 +1,8 @@
 <h1>Lotto Max results</h1>
 
-<p class="muted"
-   ng-if="home.loading">Loading the latest draw…</p>
+<p class="loader"
+   ng-if="home.loading"
+   role="status">Loading the latest draw…</p>
 
 <p class="warning"
    ng-bind="home.error"
