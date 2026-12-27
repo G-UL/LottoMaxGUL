@@ -34,30 +34,24 @@
 		).controller(
 			"HomeController",
 			[
-				"$http",
-				"API_URL",
-				function ($http,
-				          API_URL)
+				"LottoMaxApi",
+				function (LottoMaxApi)
 				{
 					var vm = this;
 					vm.error = null;
 					vm.latest = null;
 					vm.loading = true;
 					vm.nextDraw = nextDrawDate(new Date());
-					$http.get(
-						API_URL + "draws/latest/"
-					).then(
+					LottoMaxApi.latestDraw().then(
 						function
-						successCallback(response)
+						successCallback(draw)
 						{
-							vm.latest = response.data;
+							vm.latest = draw;
 						},
 						function
-						errorCallback(error)
+						errorCallback(message)
 						{
-							vm.error = (error.data &&
-										error.data.detail) ||
-							           "Could not load the latest draw.";
+							vm.error = message;
 						}
 					).finally(
 						function ()
