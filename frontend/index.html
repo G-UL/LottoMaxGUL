@@ -21,10 +21,14 @@ this file: the screens live in frontend/views/ and are served as static files.
 		<header>
 			<a href="#!/">LottoMaxGUL</a>
 
-			<nav>
-				<a href="#!/">Home</a>
-				<a href="#!/draws">Draws</a>
-				<a href="#!/frequency">Frequency</a>
+			<!-- ng-class only: Django would parse a double-brace expression here. -->
+			<nav ng-controller="NavController as nav">
+				<a href="#!/"
+				   ng-class="{current: nav.isActive('/')}">Home</a>
+				<a href="#!/draws"
+				   ng-class="{current: nav.isActive('/draws')}">Draws</a>
+				<a href="#!/frequency"
+				   ng-class="{current: nav.isActive('/frequency')}">Frequency</a>
 			</nav>
 		</header>
 
@@ -57,5 +61,6 @@ this file: the screens live in frontend/views/ and are served as static files.
 		<script src="{% static 'controllers/draws.js' %}"></script>
 		<script src="{% static 'controllers/frequency.js' %}"></script>
 		<script src="{% static 'controllers/home.js' %}"></script>
+		<script src="{% static 'controllers/nav.js' %}"></script>
 	</body>
 </html>
