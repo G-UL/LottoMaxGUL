@@ -15,6 +15,17 @@
 		).constant(
 			"API_URL",
 			"/api/lotto-max/"
+		).constant(
+			// Era filter options (see apps/draws/eras.py); "" means all eras.
+			"ERAS",
+			[{label: "All eras",
+			  value: ""},
+			 {label: "1–52 (2026-04-14 onward)",
+			  value: "52"},
+			 {label: "1–50 (2019-05-14 to 2026-04-13)",
+			  value: "50"},
+			 {label: "1–49 (2009-09-25 to 2019-05-13)",
+			  value: "49"}]
 		).config([
 			"$routeProvider",
 			function ($routeProvider)

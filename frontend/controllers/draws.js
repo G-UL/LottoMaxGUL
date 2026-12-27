@@ -53,8 +53,10 @@
 			"DrawsController",
 			[
 				"$filter",
+				"ERAS",
 				"LottoMaxApi",
 				function ($filter,
+						  ERAS,
 						  LottoMaxApi)
 				{
 					var vm = this;
@@ -62,14 +64,7 @@
 					var requestId = 0;
 					vm.count = 0;
 					vm.error = null;
-					vm.eras = [{label: "All eras",
-								value: ""},
-							   {label: "1–52 (2026-04-14 onward)",
-								value: "52"},
-							   {label: "1–50 (2019-05-14 to 2026-04-13)",
-								value: "50"},
-							   {label: "1–49 (2009-09-25 to 2019-05-13)",
-								value: "49"}];
+					vm.eras = ERAS;
 					vm.filters = {era: "",
 								  from: null,
 								  to: null};
