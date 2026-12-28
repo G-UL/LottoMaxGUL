@@ -1,0 +1,63 @@
+<h1>Odds</h1>
+
+<p class="muted">
+	The chance of matching 0 to 7 numbers with one line of 7 numbers, in each number range
+	Lotto Max has used. Bonus number prizes are not included.
+</p>
+
+<div>
+	<p class="warning"
+	   ng-bind="odds.error"
+	   ng-if="odds.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="odds.loading"
+	   role="status">
+		Loading odds…
+	</p>
+</div>
+
+<div ng-if="odds.rows.length">
+	<table>
+		<thead>
+			<tr>
+				<th>Matches</th>
+
+				<th ng-repeat="pool in odds.pools">1–{{pool.pool}}</th>
+
+				<th>1–50 → 1–52</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			<tr ng-repeat="row in odds.rows">
+				<td>{{row.matches}} of 7</td>
+
+				<td ng-repeat="cell in row.cells">
+					{{cell.oneIn}}
+					<br />
+					<span class="muted">{{cell.percent}}</span>
+				</td>
+
+				<td>{{row.change}}</td>
+			</tr>
+		</tbody>
+
+		<tfoot>
+			<tr>
+				<td>Possible lines</td>
+
+				<td ng-repeat="pool in odds.pools">{{pool.combinations | number}}</td>
+
+				<td></td>
+			</tr>
+		</tfoot>
+	</table>
+
+	<p class="muted">
+		Formula for k matches from N numbers: C(7, k) × C(N − 7, 7 − k) ÷ C(N, 7), where C(n, r)
+		is the number of ways to choose r items from n. Every line has the same odds, whichever
+		numbers it uses.
+	</p>
+</div>

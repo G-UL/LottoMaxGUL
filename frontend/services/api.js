@@ -102,6 +102,17 @@
 						latestDraw: function ()
 						{
 							return get("draws/latest/");
+						},
+						/*
+						 * Odds of matching 0–7 numbers with one line:
+						 * {pool, picks, combinations, odds: [{matches, ways,
+						 * probability, one_in}]}, from 7 matches down to 0.
+						 * pool: 49, 50 or 52.
+						 */
+						odds: function (pool)
+						{
+							return get("stats/odds/",
+							           {pool: pool});
 						}
 					};
 				}
