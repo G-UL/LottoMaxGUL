@@ -14,6 +14,7 @@ parameters. Examples below use real data (dataset version 13, 1,297 draws up to 
 | [`draws/latest/`](#get-drawslatest) | The newest draw |
 | [`stats/frequency/`](#get-statsfrequency) | How often each number was drawn, normalized across eras |
 | [`stats/odds/`](#get-statsodds) | The chance of matching 0–7 numbers with one line |
+| [`stats/gaps/`](#get-statsgaps) | Draws since each number last appeared, and how unusual that gap is |
 | [`check/`](#post-check) (POST) | How one line of 7 numbers did in every past draw |
 
 ## Errors
@@ -153,6 +154,50 @@ GET /api/lotto-max/stats/odds/?pool=50
 | `probability` | `ways / combinations` (not rounded, since the values are tiny) |
 | `one_in` | `combinations / ways`, as in "1 in 5,267" |
 
+## GET `stats/gaps/`
+
+For every number: how many draws since it last appeared, its longest gap ever, and how
+unusual the current gap is. A number only counts in draws whose number range includes it
+(51 and 52 from 2026-04-14 on).
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `era` | all | Only draws from one number range: 49, 50 or 52 |
+| `include_bonus` | `false` | `true` also counts the bonus number (8 numbers per draw) |
+
+```
+GET /api/lotto-max/stats/gaps/
+```
+
+```json
+{
+  "era": null, "include_bonus": false, "draws": 1297, "newest": "2026-12-18",
+  "numbers": [
+    {"number": 1, "draws_since": 15, "last_seen": "2026-10-27", "possible": 1297,
+     "longest": 46, "chance": 0.11432403707560858, "expected_gap": 6.4286},
+    "...",
+    {"number": 18, "draws_since": 29, "last_seen": "2026-09-08", "possible": 1297,
+     "longest": 45, "chance": 0.015103094301550808, "expected_gap": 6.4286},
+    "...",
+    {"number": 52, "draws_since": 9, "last_seen": "2026-11-17", "possible": 72,
+     "longest": 14, "chance": 0.2721964966628644, "expected_gap": 6.4286}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `newest` | Date of the newest draw counted (`null` with no draws) |
+| `draws_since` | Draws since the number last appeared: 0 = in the newest draw; `null` if it never appeared in these draws |
+| `last_seen` | Date it last appeared, or `null` |
+| `possible` | Draws in which it could have been drawn |
+| `longest` | Longest run of possible draws without it, the current run included |
+| `chance` | Probability that a given number goes this many draws without appearing: the product of `1 − picks / N` over those draws, each draw using its own range (not rounded) |
+| `expected_gap` | Average draws between appearances in the newest draw's range: `(1 − p) / p` with `p = picks / N`, e.g. 45/7 ≈ 6.43 for 7 of 52 |
+
+`chance` describes **one** number. With 52 numbers, it is normal for some number to have a
+gap whose chance looks small: a long gap is not a sign that a number is "due".
+
 ## POST `check/`
 
 Compares one line of 7 numbers with every past draw. Nothing is stored. The answer says how
@@ -213,5 +258,4 @@ the Django admin.
 
 ## Coming later
 
-From `docs/SPEC.md`: `stats/gaps/`, `stats/summary/`, `stats/pairs/` and `stats/companions/`
-(Phase 4).
+From `docs/SPEC.md`: `stats/summary/`, `stats/pairs/` and `stats/companions/` (Phase 4).
