@@ -2,7 +2,8 @@
 from django.test import SimpleTestCase
 
 # App
-from apps.draws.stats import (frequency,
+from apps.draws.stats import (check,
+                              frequency,
                               odds)
 
 
@@ -183,3 +184,159 @@ class OddsTests(SimpleTestCase):
                                  8)
                 self.assertAlmostEqual(sum(row["probability"] for row in rows),
                                        1.0)
+
+
+# check(): (key, era, main, bonus) per draw, newest first, against ONE_TO_SEVEN.
+CHECK_DRAWS = [("seven",
+                50,
+                ONE_TO_SEVEN,
+                8),
+               ("three_and_bonus",
+                50,
+                [1,
+                 2,
+                 3,
+                 10,
+                 11,
+                 12,
+                 13],
+                4),
+               ("two",
+                49,
+                [1,
+                 2,
+                 20,
+                 21,
+                 22,
+                 23,
+                 24],
+                30),
+               ("none",
+                52,
+                [40,
+                 41,
+                 42,
+                 43,
+                 44,
+                 45,
+                 46],
+                None)]
+
+
+def by_matches(summary):
+    """Index check() summary rows by number of matches."""
+
+    return {row["matches"]: row for row in summary}
+
+
+class CheckTests(SimpleTestCase):
+
+    def test_summary_counts_every_level(self):
+
+        summary, hits = check(CHECK_DRAWS,
+                              ONE_TO_SEVEN)
+        self.assertEqual([row["matches"] for row in summary],
+                         [7,
+                          6,
+                          5,
+                          4,
+                          3,
+                          2,
+                          1,
+                          0])
+        self.assertEqual({row["matches"]: row["draws"] for row in summary},
+                         {7: 1,
+                          6: 0,
+                          5: 0,
+                          4: 0,
+                          3: 1,
+                          2: 1,
+                          1: 0,
+                          0: 1})
+
+
+    def test_bonus_counted_separately(self):
+
+        rows = by_matches(check(CHECK_DRAWS,
+                                ONE_TO_SEVEN)[0])
+        self.assertEqual(rows[3]["with_bonus"],
+                         1)
+        self.assertEqual(sum(row["with_bonus"] for row in rows.values()),
+                         1)
+
+
+    def test_hits_from_three_matches_in_order(self):
+
+        summary, hits = check(CHECK_DRAWS,
+                              ONE_TO_SEVEN)
+        self.assertEqual(hits,
+                         [{"key": "seven",
+                           "matched": ONE_TO_SEVEN,
+                           "bonus_matched": False},
+                          {"key": "three_and_bonus",
+                           "matched": [1,
+                                       2,
+                                       3],
+                           "bonus_matched": True}])
+
+
+    def test_min_matches(self):
+
+        summary, hits = check(CHECK_DRAWS,
+                              ONE_TO_SEVEN,
+                              min_matches=2)
+        self.assertEqual([hit["key"] for hit in hits],
+                         ["seven",
+                          "three_and_bonus",
+                          "two"])
+
+
+    def test_expected_uses_each_eras_odds(self):
+
+        rows = by_matches(check(CHECK_DRAWS,
+                                ONE_TO_SEVEN)[0])
+        # Two 1-50 draws, one 1-49 draw and one 1-52 draw.
+        for chance_50, chance_49, chance_52 in zip(odds(50),
+                                                   odds(49),
+                                                   odds(52)):
+            matches = chance_50["matches"]
+            with self.subTest(matches=matches):
+                self.assertAlmostEqual(rows[matches]["expected"],
+                                       2 * chance_50["probability"] +
+                                       chance_49["probability"] +
+                                       chance_52["probability"])
+
+        self.assertAlmostEqual(sum(row["expected"] for row in rows.values()),
+                               len(CHECK_DRAWS))
+
+
+    def test_line_needs_seven_different_numbers(self):
+
+        for picked in ([1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6],
+                       [1,
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6]):
+            with self.subTest(picked=picked):
+                with self.assertRaises(ValueError):
+                    check(CHECK_DRAWS,
+                          picked)
+
+
+    def test_no_draws(self):
+
+        summary, hits = check([],
+                              ONE_TO_SEVEN)
+        self.assertEqual(hits,
+                         [])
+        self.assertEqual({(row["draws"], row["expected"]) for row in summary},
+                         {(0,
+                           0)})

@@ -1,7 +1,8 @@
 """Statistics as pure functions: no database access, easy to test (see docs/SPEC.md).
 
-Draws come in as plain data: one (era, numbers) pair per draw, where era is the highest
-number in play (49, 50 or 52) and numbers are the numbers counted for that draw.
+Draws come in as plain data, such as one (era, numbers) pair per draw, where era is the
+highest number in play (49, 50 or 52) and numbers are the numbers counted for that draw.
+Each function's docstring gives the exact shape it expects.
 """
 # Python
 from collections import Counter
@@ -10,6 +11,10 @@ from math import comb
 
 # Below this expected count, a ratio is mostly noise (see docs/SPEC.md, "Frequency").
 LOW_SAMPLE_EXPECTED = 30
+# Numbers on one line, and main numbers per draw.
+LINE_SIZE = 7
+# check() lists the draws with at least this many matches (the smallest prize needs 3).
+MIN_LISTED_MATCHES = 3
 
 
 def frequency(draws,
@@ -74,3 +79,58 @@ def odds(pool,
                      "one_in": total / ways})
 
     return rows
+
+
+def check(draws,
+          picked,
+          min_matches=MIN_LISTED_MATCHES):
+    """Compare one line of picked numbers with past draws.
+
+    draws are (key, era, main, bonus) tuples: key is passed through untouched (e.g. the
+    draw date), main is the 7 main numbers and bonus the bonus number (or None).
+    Returns (summary, hits):
+    - summary: one dict per number of matches, from 7 down to 0: matches, draws (how
+      many draws matched that many), with_bonus (how many of those also had a picked
+      number as the bonus) and expected (draws expected by chance, each draw using the
+      odds of its own era).
+    - hits: one dict per draw with at least min_matches matches, in the order given:
+      key, matched (sorted) and bonus_matched.
+    """
+
+    picked = set(picked)
+    if (len(picked) != LINE_SIZE):
+
+        raise ValueError(f"A line has {LINE_SIZE} different numbers: {sorted(picked)}")
+
+    probabilities = {}
+    totals = Counter()
+    with_bonus = Counter()
+    expected = Counter()
+    hits = []
+    for key, era, main, bonus in draws:
+        if (era not in probabilities):
+            probabilities[era] = {row["matches"]: row["probability"]
+                                  for row in odds(era,
+                                                  LINE_SIZE)}
+
+        for matches, probability in probabilities[era].items():
+            expected[matches] += probability
+
+        matched = sorted(picked.intersection(main))
+        bonus_matched = bonus in picked
+        totals[len(matched)] += 1
+        if (bonus_matched):
+            with_bonus[len(matched)] += 1
+
+        if (min_matches <= len(matched)):
+            hits.append({"key": key,
+                         "matched": matched,
+                         "bonus_matched": bonus_matched})
+
+    summary = [{"matches": matches,
+                "draws": totals[matches],
+                "with_bonus": with_bonus[matches],
+                "expected": expected[matches]}
+               for matches in reversed(range(LINE_SIZE + 1))]
+
+    return summary, hits
