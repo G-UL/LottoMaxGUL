@@ -1,7 +1,7 @@
 # API guide
 
-The Lotto Max REST API, built with Django REST Framework. All endpoints are read-only `GET`
-requests that return JSON. There is no login.
+The Lotto Max REST API, built with Django REST Framework. Every endpoint returns JSON. All
+are read-only `GET` requests except `POST check/`, which stores nothing. There is no login.
 
 Base URL in development: `http://localhost:8000/api/lotto-max/`
 
@@ -14,6 +14,7 @@ parameters. Examples below use real data (dataset version 13, 1,297 draws up to 
 | [`draws/latest/`](#get-drawslatest) | The newest draw |
 | [`stats/frequency/`](#get-statsfrequency) | How often each number was drawn, normalized across eras |
 | [`stats/odds/`](#get-statsodds) | The chance of matching 0–7 numbers with one line |
+| [`check/`](#post-check) (POST) | How one line of 7 numbers did in every past draw |
 
 ## Errors
 
@@ -152,7 +153,65 @@ GET /api/lotto-max/stats/odds/?pool=50
 | `probability` | `ways / combinations` (not rounded, since the values are tiny) |
 | `one_in` | `combinations / ways`, as in "1 in 5,267" |
 
+## POST `check/`
+
+Compares one line of 7 numbers with every past draw. Nothing is stored. The answer says how
+many draws matched 7, 6, … 0 of the numbers, next to how many draws chance predicts, and
+lists the draws with 3 or more matches.
+
+Send a JSON body with exactly 7 different whole numbers from 1 to 52, in any order:
+
+```
+POST /api/lotto-max/check/
+Content-Type: application/json
+
+{"numbers": [7, 1, 2, 3, 4, 5, 6]}
+```
+
+```json
+{
+  "numbers": [1, 2, 3, 4, 5, 6, 7],
+  "draws": 1297,
+  "summary": [
+    {"matches": 7, "draws": 0, "with_bonus": 0, "expected": 0.0},
+    {"matches": 6, "draws": 0, "with_bonus": 0, "expected": 0.0041},
+    {"matches": 5, "draws": 0, "with_bonus": 0, "expected": 0.2541},
+    {"matches": 4, "draws": 9, "with_bonus": 2, "expected": 5.7422},
+    {"matches": 3, "draws": 56, "with_bonus": 4, "expected": 56.9679},
+    "... down to matches 0"
+  ],
+  "results": [
+    {"date": "2026-05-26", "era": 52, "numbers": [3, 4, 5, 12, 22, 32, 34], "bonus": 45,
+     "source": "wclc-inception", "matched": [3, 4, 5], "bonus_matched": false},
+    "... 64 more, newest first"
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `numbers` | The line, sorted |
+| `draws` | Draws checked (all of them) |
+| `summary` | One row per number of matches, from 7 down to 0 |
+| `summary[].draws` | Draws that matched exactly that many numbers |
+| `summary[].with_bonus` | Of those, draws whose bonus number was also on the line |
+| `summary[].expected` | Draws expected by chance. Each draw adds its own era's probability (see `stats/odds/`), so the three number ranges are mixed correctly. Rounded to 4 decimals |
+| `results` | Draws with 3 or more matches, newest first: the [draw shape](#draw-shape) plus `matched` (the line's numbers in the draw) and `bonus_matched` |
+
+Errors (400, with the field `numbers`):
+
+| Body | Message |
+|---|---|
+| `"numbers"` missing, or not a list | `Send a list of 7 numbers.` |
+| 3 numbers | `Send exactly 7 numbers, not 3.` |
+| `"7"`, `7.5` or `true` | `Every number must be a whole number.` |
+| 0 or 53 | `Every number must be from 1 to 52.` |
+| A number twice | `The numbers must all be different.` |
+
+The API has no login, so `POST` needs no CSRF token, even in a browser that is logged in to
+the Django admin.
+
 ## Coming later
 
-From `docs/SPEC.md`: `stats/gaps/`, `stats/summary/`, `stats/pairs/`, `stats/companions/`
-and `check/` (Phase 4).
+From `docs/SPEC.md`: `stats/gaps/`, `stats/summary/`, `stats/pairs/` and `stats/companions/`
+(Phase 4).

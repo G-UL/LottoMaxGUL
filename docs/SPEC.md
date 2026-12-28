@@ -69,7 +69,11 @@ they are easy to test and can be reused for other games. `missing_draws.csv` is 
 | GET | `/api/lotto-max/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
 | GET | `/api/lotto-max/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
 | GET | `/api/lotto-max/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
-| POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many numbers matched in past draws (draws with 3–7 matches) |
+| POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many draws matched 7…0 of the numbers, with the count expected by chance (each draw uses its era's odds), plus the draws with 3–7 matches. Stores nothing |
+
+The API is public and needs no login: DRF authentication is turned off
+(`DEFAULT_AUTHENTICATION_CLASSES = []`), so `POST check/` needs no CSRF token. The Django
+admin keeps its own login.
 
 ## Frequency (normalized across eras)
 
