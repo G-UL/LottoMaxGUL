@@ -3,7 +3,8 @@
 from django.urls import path
 
 # App
-from apps.draws.api.apiviews import (DrawListView,
+from apps.draws.api.apiviews import (CheckView,
+                                     DrawListView,
                                      FrequencyView,
                                      LatestDrawView,
                                      OddsView)
@@ -25,4 +26,7 @@ urlpatterns = [
     path("stats/odds/",
          OddsView.as_view(),
          name="stats-odds"),
+    path("check/",
+         CheckView.as_view(),
+         name="check"),
 ]

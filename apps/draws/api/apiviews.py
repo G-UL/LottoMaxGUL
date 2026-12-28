@@ -14,7 +14,9 @@ from rest_framework.views import APIView
 from apps.draws.api.serializers import LottoMaxDrawSerializer
 from apps.draws.eras import ERAS
 from apps.draws.models import LottoMaxDraw
-from apps.draws.stats import (LOW_SAMPLE_EXPECTED,
+from apps.draws.stats import (LINE_SIZE,
+                              LOW_SAMPLE_EXPECTED,
+                              check,
                               frequency,
                               odds)
 
@@ -70,6 +72,39 @@ def parse_bool(name,
         raise ValidationError({name: "Must be true or false."})
 
     return BOOLEANS[value.lower()]
+
+
+def parse_line(value,
+               name="numbers"):
+    """Return value as one line: 7 different whole numbers from 1 to 52, sorted.
+
+    Raises a 400 error that says what is wrong. Only JSON whole numbers count: "7", 7.0
+    and true are rejected.
+    """
+
+    highest = max(ERAS)
+    if (not isinstance(value,
+                       list)):
+
+        raise ValidationError({name: f"Send a list of {LINE_SIZE} numbers."})
+
+    if (len(value) != LINE_SIZE):
+
+        raise ValidationError({name: f"Send exactly {LINE_SIZE} numbers, not {len(value)}."})
+
+    if (not all(type(number) is int for number in value)):
+
+        raise ValidationError({name: "Every number must be a whole number."})
+
+    if (not all(1 <= number <= highest for number in value)):
+
+        raise ValidationError({name: f"Every number must be from 1 to {highest}."})
+
+    if (len(set(value)) != LINE_SIZE):
+
+        raise ValidationError({name: "The numbers must all be different."})
+
+    return sorted(value)
 
 
 def rounded(row):
@@ -195,3 +230,40 @@ class OddsView(APIView):
                          "combinations": comb(pool,
                                               MAIN_PICKS),
                          "odds": rows})
+
+
+class CheckView(APIView):
+    """POST /api/lotto-max/check/ {"numbers": [7 numbers]}
+
+    Compares one line with every past draw: how many draws matched 7, 6, ... 0 numbers
+    (with the count expected by chance), and the draws with 3 or more matches.
+    Nothing is stored. See docs/SPEC.md, "REST API".
+    """
+
+
+    def post(self,
+             request):
+
+        # A JSON body that is not an object (e.g. a bare list) has no "numbers".
+        body = (request.data if (isinstance(request.data,
+                                            dict)) else {})
+        picked = parse_line(body.get("numbers"))
+        draws = []
+        for draw in LottoMaxDraw.objects.prefetch_related("numbers"):
+            main = [number.number for number in draw.numbers.all() if (not number.is_bonus)]
+            bonuses = [number.number for number in draw.numbers.all() if (number.is_bonus)]
+            draws.append((draw,
+                          draw.era,
+                          main,
+                          (bonuses[0] if (bonuses) else None)))
+
+        summary, hits = check(draws,
+                              picked)
+
+        return Response({"numbers": picked,
+                         "draws": len(draws),
+                         "summary": [rounded(row) for row in summary],
+                         "results": [{**LottoMaxDrawSerializer(hit["key"]).data,
+                                      "matched": hit["matched"],
+                                      "bonus_matched": hit["bonus_matched"]}
+                                     for hit in hits]})
