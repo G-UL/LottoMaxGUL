@@ -15,7 +15,8 @@ from apps.draws.stats import (check,
                               no_consecutive_chance,
                               odd_numbers,
                               odds,
-                              sum_distribution)
+                              sum_distribution,
+                              summary)
 
 
 ONE_TO_SEVEN = [1,
@@ -595,3 +596,131 @@ class MathHelperTests(SimpleTestCase):
         self.assertEqual(round(1 - no_consecutive_chance(52),
                                2),
                          0.6)
+
+
+# summary(): (era, main) per draw.
+# 1-7: sum 28, 4 odd, 7 low (1-24), in a row.
+# 10-52: sum 253, 1 odd (51), 2 low (1-26), 50-51-52 in a row.
+# 2-14 even: sum 56, 0 odd, 7 low (1-25), none in a row.
+SUMMARY_DRAWS = [(49,
+                  ONE_TO_SEVEN),
+                 (52,
+                  [10,
+                   20,
+                   30,
+                   40,
+                   50,
+                   51,
+                   52]),
+                 (50,
+                  [2,
+                   4,
+                   6,
+                   8,
+                   10,
+                   12,
+                   14])]
+# 25 is low in 1-50 (1-25) but high in 1-49 (1-24).
+TWENTY_FIVE_UP = [25,
+                  27,
+                  29,
+                  31,
+                  33,
+                  35,
+                  37]
+
+
+def by_count(rows):
+    """Index summary() odd/low rows by count, keeping only counts that happened."""
+
+    return {row["count"]: row["draws"] for row in rows if (row["draws"])}
+
+
+class SummaryTests(SimpleTestCase):
+
+    def setUp(self):
+
+        self.result = summary(SUMMARY_DRAWS)
+
+
+    def test_observed(self):
+
+        self.assertEqual(by_count(self.result["odd"]),
+                         {0: 1,
+                          1: 1,
+                          4: 1})
+        self.assertEqual(by_count(self.result["low"]),
+                         {2: 1,
+                          7: 2})
+        self.assertEqual(self.result["consecutive"]["draws"],
+                         2)
+        self.assertAlmostEqual(self.result["sum"]["average"],
+                               (28 + 253 + 56) / 3)
+
+
+    def test_sum_buckets(self):
+
+        buckets = self.result["sum"]["buckets"]
+        # 28 (lowest for any era) to 343 (highest for 1-52), in steps of 10.
+        self.assertEqual((buckets[0]["from"], buckets[0]["to"], buckets[-1]["from"]),
+                         (20,
+                          29,
+                          340))
+        self.assertEqual([bucket["from"] for bucket in buckets],
+                         list(range(20,
+                                    341,
+                                    10)))
+        self.assertEqual({bucket["from"]: bucket["draws"] for bucket in buckets if (bucket["draws"])},
+                         {20: 1,
+                          50: 1,
+                          250: 1})
+        self.assertAlmostEqual(sum(bucket["expected"] for bucket in buckets),
+                               3)
+
+
+    def test_expected_mixes_eras(self):
+
+        expected_odd = [a + b + c for a, b, c in zip(hypergeometric(49,
+                                                                    25),
+                                                     hypergeometric(52,
+                                                                    26),
+                                                     hypergeometric(50,
+                                                                    25))]
+        for row in self.result["odd"]:
+            with self.subTest(count=row["count"]):
+                self.assertAlmostEqual(row["expected"],
+                                       expected_odd[row["count"]])
+
+        self.assertAlmostEqual(self.result["consecutive"]["expected"],
+                               3 -
+                               no_consecutive_chance(49) -
+                               no_consecutive_chance(52) -
+                               no_consecutive_chance(50))
+        self.assertAlmostEqual(self.result["sum"]["expected_average"],
+                               7 * (50 + 53 + 51) / 2 / 3)
+
+
+    def test_low_depends_on_era(self):
+
+        result = summary([(49,
+                           TWENTY_FIVE_UP),
+                          (50,
+                           TWENTY_FIVE_UP)])
+        self.assertEqual(by_count(result["low"]),
+                         {0: 1,
+                          1: 1})
+
+
+    def test_no_draws(self):
+
+        result = summary([])
+        self.assertEqual((result["sum"]["average"], result["sum"]["expected_average"], result["sum"]["buckets"]),
+                         (None,
+                          None,
+                          []))
+        self.assertEqual({(row["draws"], row["expected"]) for row in result["odd"] + result["low"]},
+                         {(0,
+                           0)})
+        self.assertEqual(result["consecutive"],
+                         {"draws": 0,
+                          "expected": 0.0})

@@ -15,6 +15,8 @@ LOW_SAMPLE_EXPECTED = 30
 LINE_SIZE = 7
 # check() lists the draws with at least this many matches (the smallest prize needs 3).
 MIN_LISTED_MATCHES = 3
+# summary() groups the sum of the 7 numbers in ranges this wide: 180-189, 190-199, ...
+SUM_BUCKET = 10
 
 
 def frequency(draws,
@@ -272,3 +274,89 @@ def no_consecutive_chance(population,
     return comb(population - picks + 1,
                 picks) / comb(population,
                               picks)
+
+
+def has_consecutive(numbers):
+    """True when two of the numbers are in a row, like 14 and 15."""
+
+    ordered = sorted(numbers)
+
+    return any(b - a == 1 for a, b in zip(ordered,
+                                          ordered[1:]))
+
+
+def summary(draws):
+    """Shape of the draws next to what chance predicts: sum, odd/even, low/high and
+    consecutive numbers.
+
+    draws are (era, main) pairs, main being the 7 main numbers (the bonus is not used).
+    Every expected value adds up the chances of each draw's own era, so mixed eras are
+    compared fairly. Returns a dict:
+    - sum: average, expected_average, and buckets: one dict per SUM_BUCKET-wide range
+      of sums that any of these eras can reach: from, to, draws, expected
+    - odd: one dict per count of odd numbers, 0 to 7: count, draws, expected
+    - low: the same for low numbers (the lower half of the era, see low_numbers)
+    - consecutive: draws (with at least two numbers in a row) and expected
+    """
+
+    draws = list(draws)
+    per_era = Counter(era for era, main in draws)
+    sums = Counter()
+    odd = Counter()
+    low = Counter()
+    consecutive = 0
+    for era, main in draws:
+        sums[sum(main) // SUM_BUCKET] += 1
+        odd[sum(number % 2 for number in main)] += 1
+        low[sum(number <= low_numbers(era) for number in main)] += 1
+        if (has_consecutive(main)):
+            consecutive += 1
+
+    expected_sums = Counter()
+    expected_odd = Counter()
+    expected_low = Counter()
+    expected_consecutive = 0.0
+    for era, total in per_era.items():
+        for value, chance in sum_distribution(era).items():
+            expected_sums[value // SUM_BUCKET] += total * chance
+
+        for k, chance in enumerate(hypergeometric(era,
+                                                  odd_numbers(era))):
+            expected_odd[k] += total * chance
+
+        for k, chance in enumerate(hypergeometric(era,
+                                                  low_numbers(era))):
+            expected_low[k] += total * chance
+
+        expected_consecutive += total * (1 - no_consecutive_chance(era))
+
+    buckets = [{"from": bucket * SUM_BUCKET,
+                "to": bucket * SUM_BUCKET + SUM_BUCKET - 1,
+                "draws": sums[bucket],
+                "expected": expected_sums[bucket]}
+               for bucket in range(min(expected_sums,
+                                       default=0),
+                                   max(expected_sums,
+                                       default=-1) + 1)]
+
+    average = None
+    expected_average = None
+    if (draws):
+        average = sum(sum(main) for era, main in draws) / len(draws)
+        # The average number of 1..era is (era + 1) / 2, so 7 of them add up to 7 times that.
+        expected_average = sum(total * LINE_SIZE * (era + 1) / 2
+                               for era, total in per_era.items()) / len(draws)
+
+    return {"sum": {"average": average,
+                    "expected_average": expected_average,
+                    "buckets": buckets},
+            "odd": [{"count": k,
+                     "draws": odd[k],
+                     "expected": expected_odd[k]}
+                    for k in range(LINE_SIZE + 1)],
+            "low": [{"count": k,
+                     "draws": low[k],
+                     "expected": expected_low[k]}
+                    for k in range(LINE_SIZE + 1)],
+            "consecutive": {"draws": consecutive,
+                            "expected": expected_consecutive}}
