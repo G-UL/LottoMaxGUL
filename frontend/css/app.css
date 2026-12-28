@@ -134,6 +134,64 @@ h1
 }
 
 
+/* A drawn number that is not on the checked line: outlined, not filled. */
+.ball.miss
+{
+	background: #FFF;
+	border: 2px solid var(--line);
+	color: var(--text);
+}
+
+
+/* Number picker (check page): 52 ball buttons */
+.picker
+{
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	margin: 1rem 0;
+}
+
+
+.ball.pick
+{
+	background: #FFF;
+	border: 2px solid var(--accent);
+	color: var(--accent);
+	cursor: pointer;
+	padding: 0;
+}
+
+
+.ball.pick.picked
+{
+	background: var(--accent);
+	color: #FFF;
+}
+
+
+.ball.pick:disabled
+{
+	cursor: not-allowed;
+	opacity: 0.4;
+}
+
+
+button.primary
+{
+	background: var(--accent);
+	border: 1px solid var(--accent);
+	color: #FFF;
+	font-weight: 700;
+}
+
+
+button.primary:disabled
+{
+	opacity: 0.5;
+}
+
+
 /* Tables */
 table
 {

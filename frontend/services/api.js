@@ -54,16 +54,12 @@
 
 
 					/*
-					 * GET API_URL + path with optional query parameters.
+					 * Resolve with the response body, or reject with a message.
 					 */
 					function
-					get(path,
-						params)
+					unwrap(request)
 					{
-						return $http.get(
-							API_URL + path,
-							{params: params}
-						).then(
+						return request.then(
 							function
 							successCallback(response)
 							{
@@ -78,7 +74,41 @@
 					}
 
 
+					/*
+					 * GET API_URL + path with optional query parameters.
+					 */
+					function
+					get(path,
+						params)
+					{
+						return unwrap($http.get(API_URL + path,
+												{params: params}));
+					}
+
+
+					/*
+					 * POST body as JSON to API_URL + path.
+					 */
+					function
+					post(path,
+						 body)
+					{
+						return unwrap($http.post(API_URL + path,
+												 body));
+					}
+
+
 					return {
+						/*
+						 * Compare one line of 7 numbers with every past draw:
+						 * {numbers, draws, summary: [{matches, draws, with_bonus,
+						 * expected}], results: [draw + matched, bonus_matched]}.
+						 */
+						check: function (numbers)
+						{
+							return post("check/",
+										{numbers: numbers});
+						},
 						/*
 						 * One page of draws, newest first: {count, next, previous, results}.
 						 * params: era, from, to (YYYY-MM-DD), page.
@@ -86,7 +116,7 @@
 						draws: function (params)
 						{
 							return get("draws/",
-							           params);
+									   params);
 						},
 						/*
 						 * Per-number statistics: {era, last, include_bonus, draws,
@@ -97,7 +127,7 @@
 						frequency: function (params)
 						{
 							return get("stats/frequency/",
-							           params);
+									   params);
 						},
 						latestDraw: function ()
 						{
@@ -112,7 +142,7 @@
 						odds: function (pool)
 						{
 							return get("stats/odds/",
-							           {pool: pool});
+									   {pool: pool});
 						}
 					};
 				}
