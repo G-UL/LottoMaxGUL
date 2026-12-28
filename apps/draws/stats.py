@@ -203,3 +203,72 @@ def gaps(draws,
                      "expected_gap": (1 - probability) / probability})
 
     return rows
+
+
+def odd_numbers(era):
+    """How many odd numbers are in 1..era: 25 in 1-49 and 1-50, 26 in 1-52."""
+
+    return (era + 1) // 2
+
+
+def low_numbers(era):
+    """How many numbers are "low" in 1..era: the lower half, 1-24, 1-25 or 1-26."""
+
+    return era // 2
+
+
+def hypergeometric(population,
+                   marked,
+                   picks=LINE_SIZE):
+    """Chance that picks different numbers drawn from population include exactly k of
+    the marked ones, for k = 0..picks (the list index is k).
+
+    C(marked, k) * C(population - marked, picks - k) / C(population, picks). odds() is
+    the case marked = picks: the marked numbers are the ones on your line.
+    """
+
+    total = comb(population,
+                 picks)
+
+    return [comb(marked,
+                 k) * comb(population - marked,
+                           picks - k) / total
+            for k in range(picks + 1)]
+
+
+def sum_distribution(population,
+                     picks=LINE_SIZE):
+    """{sum: probability} for the sum of picks different numbers from 1..population.
+
+    Exact, by counting: ways[size][total] is how many sets of size numbers, chosen from
+    the numbers seen so far, add up to total. Adding the numbers one at a time, a new
+    number either joins a set one smaller or is left out.
+    """
+
+    ways = [Counter() for size in range(picks + 1)]
+    ways[0][0] = 1
+    for number in range(1,
+                        population + 1):
+        # Largest size first, so number joins each set at most once.
+        for size in reversed(range(1,
+                                   picks + 1)):
+            for total, count in ways[size - 1].items():
+                ways[size][total + number] += count
+
+    combinations = comb(population,
+                        picks)
+
+    return {total: count / combinations for total, count in sorted(ways[picks].items())}
+
+
+def no_consecutive_chance(population,
+                          picks=LINE_SIZE):
+    """Chance that picks different numbers from 1..population have no two in a row.
+
+    C(population - picks + 1, picks) / C(population, picks): remove the gap after each
+    chosen number but the last, and any choice from the shorter range is a valid one.
+    """
+
+    return comb(population - picks + 1,
+                picks) / comb(population,
+                              picks)

@@ -1,3 +1,8 @@
+# Python
+from collections import Counter
+from itertools import combinations
+from math import comb
+
 # Django
 from django.test import SimpleTestCase
 
@@ -5,7 +10,12 @@ from django.test import SimpleTestCase
 from apps.draws.stats import (check,
                               frequency,
                               gaps,
-                              odds)
+                              hypergeometric,
+                              low_numbers,
+                              no_consecutive_chance,
+                              odd_numbers,
+                              odds,
+                              sum_distribution)
 
 
 ONE_TO_SEVEN = [1,
@@ -468,3 +478,120 @@ class GapsTests(SimpleTestCase):
         self.assertEqual(gaps([],
                               picks=7),
                          [])
+
+
+# Small ranges where every possible set can be listed (C(14, 7) = 3,432 sets).
+SMALL_RANGES = [(10,
+                 3),
+                (12,
+                 4),
+                (14,
+                 7)]
+
+
+def every_set(population,
+              picks):
+    """Every set of picks different numbers from 1..population."""
+
+    return list(combinations(range(1,
+                                   population + 1),
+                             picks))
+
+
+class MathHelperTests(SimpleTestCase):
+
+    def test_odd_and_low_numbers_per_era(self):
+
+        self.assertEqual({era: (odd_numbers(era), low_numbers(era)) for era in (49,
+                                                                                50,
+                                                                                52)},
+                         {49: (25,
+                               24),
+                          50: (25,
+                               25),
+                          52: (26,
+                               26)})
+
+
+    def test_hypergeometric_matches_counting(self):
+
+        for population, picks in SMALL_RANGES:
+            sets = every_set(population,
+                             picks)
+            odd = odd_numbers(population)
+            counts = Counter(sum(number % 2 for number in chosen) for chosen in sets)
+            with self.subTest(population=population,
+                              picks=picks):
+                chances = hypergeometric(population,
+                                         odd,
+                                         picks)
+                for k, chance in enumerate(chances):
+                    self.assertAlmostEqual(chance,
+                                           counts[k] / len(sets))
+
+
+    def test_hypergeometric_is_odds_for_your_line(self):
+
+        for pool in (49,
+                     50,
+                     52):
+            with self.subTest(pool=pool):
+                chances = hypergeometric(pool,
+                                         7)
+                for row in odds(pool):
+                    self.assertAlmostEqual(chances[row["matches"]],
+                                           row["probability"])
+
+
+    def test_sum_distribution_matches_counting(self):
+
+        for population, picks in SMALL_RANGES:
+            sets = every_set(population,
+                             picks)
+            counts = Counter(sum(chosen) for chosen in sets)
+            with self.subTest(population=population,
+                              picks=picks):
+                self.assertEqual(sum_distribution(population,
+                                                  picks),
+                                 {total: counts[total] / len(sets) for total in sorted(counts)})
+
+
+    def test_sum_distribution_for_52(self):
+
+        chances = sum_distribution(52)
+        self.assertEqual((min(chances), max(chances)),
+                         (1 + 2 + 3 + 4 + 5 + 6 + 7,
+                          46 + 47 + 48 + 49 + 50 + 51 + 52))
+        self.assertAlmostEqual(sum(chances.values()),
+                               1.0)
+        # Average sum: 7 times the average number, (52 + 1) / 2.
+        self.assertAlmostEqual(sum(total * chance for total, chance in chances.items()),
+                               7 * 53 / 2)
+
+
+    def test_no_consecutive_matches_counting(self):
+
+        for population, picks in SMALL_RANGES:
+            sets = every_set(population,
+                             picks)
+            apart = [chosen
+                     for chosen in sets
+                     if (all(b - a != 1 for a, b in zip(chosen,
+                                                        chosen[1:])))]
+            with self.subTest(population=population,
+                              picks=picks):
+                self.assertAlmostEqual(no_consecutive_chance(population,
+                                                             picks),
+                                       len(apart) / len(sets))
+
+
+    def test_consecutive_pair_is_likely(self):
+
+        # About 60% of 1-52 draws have at least one pair like 14-15.
+        self.assertAlmostEqual(1 - no_consecutive_chance(52),
+                               1 - comb(46,
+                                        7) / comb(52,
+                                                  7))
+        self.assertEqual(round(1 - no_consecutive_chance(52),
+                               2),
+                         0.6)
