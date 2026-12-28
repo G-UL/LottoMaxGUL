@@ -15,6 +15,7 @@ parameters. Examples below use real data (dataset version 13, 1,297 draws up to 
 | [`stats/frequency/`](#get-statsfrequency) | How often each number was drawn, normalized across eras |
 | [`stats/odds/`](#get-statsodds) | The chance of matching 0–7 numbers with one line |
 | [`stats/gaps/`](#get-statsgaps) | Draws since each number last appeared, and how unusual that gap is |
+| [`stats/summary/`](#get-statssummary) | Sum, odd/even, low/high and numbers in a row, next to chance |
 | [`check/`](#post-check) (POST) | How one line of 7 numbers did in every past draw |
 
 ## Errors
@@ -198,6 +199,64 @@ GET /api/lotto-max/stats/gaps/
 `chance` describes **one** number. With 52 numbers, it is normal for some number to have a
 gap whose chance looks small: a long gap is not a sign that a number is "due".
 
+## GET `stats/summary/`
+
+The shape of the draws, each part next to what chance predicts: the sum of the 7 numbers,
+how many are odd, how many are low, and whether two are in a row. Main numbers only (the
+bonus is not used). Every expected value adds up the chances of each draw's own number
+range, so the three ranges mix correctly.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `era` | all | Only draws from one number range: 49, 50 or 52 |
+| `last` | all | Only the newest N draws (after the `era` filter) |
+
+```
+GET /api/lotto-max/stats/summary/
+```
+
+```json
+{
+  "era": null, "last": null, "draws": 1297,
+  "low_up_to": {"49": 24, "50": 25, "52": 26},
+  "sum": {
+    "average": 176.6877, "expected_average": 177.5312,
+    "buckets": [
+      {"from": 20, "to": 29, "draws": 0, "expected": 0.0},
+      "...",
+      {"from": 170, "to": 179, "draws": 137, "expected": 141.166},
+      {"from": 180, "to": 189, "draws": 127, "expected": 139.066},
+      {"from": 190, "to": 199, "draws": 134, "expected": 127.4853},
+      "... up to 340-349"
+    ]
+  },
+  "odd": [
+    {"count": 0, "draws": 4, "expected": 5.8553},
+    {"count": 1, "draws": 72, "expected": 54.9286},
+    "... up to count 7"
+  ],
+  "low": [
+    {"count": 0, "draws": 7, "expected": 6.6435},
+    {"count": 1, "draws": 61, "expected": 60.1137},
+    "... up to count 7"
+  ],
+  "consecutive": {"draws": 802, "expected": 802.5077}
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `low_up_to` | For each range in these draws, the highest "low" number: the lower half, 1–24, 1–25 or 1–26 |
+| `sum.average` | Average sum of the 7 numbers (`null` with no draws) |
+| `sum.expected_average` | What chance predicts: each draw adds `7 × (N + 1) / 2`, e.g. 185.5 for 1–52 |
+| `sum.buckets` | Sums in ranges of 10, covering every sum the ranges can reach (28 to 343). `expected` comes from the exact distribution of 7-number sums, counted, not simulated |
+| `odd` | Draws with 0…7 odd numbers. Expected: hypergeometric, with 25 odd numbers in 1–49 and 1–50 and 26 in 1–52 |
+| `low` | Draws with 0…7 low numbers (see `low_up_to`). Expected: hypergeometric |
+| `consecutive.draws` | Draws with at least two numbers in a row, like 14 and 15 |
+| `consecutive.expected` | Each draw adds `1 − C(N − 6, 7) / C(N, 7)`: about 60% for 1–52, so pairs in a row are normal |
+
+Values are rounded to 4 decimals, so tiny expected counts (the extreme sums) show as `0.0`.
+
 ## POST `check/`
 
 Compares one line of 7 numbers with every past draw. Nothing is stored. The answer says how
@@ -258,4 +317,4 @@ the Django admin.
 
 ## Coming later
 
-From `docs/SPEC.md`: `stats/summary/`, `stats/pairs/` and `stats/companions/` (Phase 4).
+From `docs/SPEC.md`: `stats/pairs/` and `stats/companions/` (Phase 4).

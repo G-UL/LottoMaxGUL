@@ -66,7 +66,7 @@ they are easy to test and can be reused for other games. `missing_draws.csv` is 
 | GET | `/api/lotto-max/stats/frequency/?era=52&last=&include_bonus=false` | Per-number count, opportunities, frequency, expected count, ratio (see below) |
 | GET | `/api/lotto-max/stats/odds/?pool=52` | Odds by number of matches (hypergeometric) |
 | GET | `/api/lotto-max/stats/gaps/?era=52&include_bonus=false` | Draws since each number last appeared, longest gap, and the chance of a gap that long (shown as "draws since last seen", not "hot/cold") |
-| GET | `/api/lotto-max/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
+| GET | `/api/lotto-max/stats/summary/?era=52&last=` | Sum distribution (ranges of 10), odd/even, low/high (low = lower half of the range), draws with numbers in a row; each with the count expected by chance (main numbers only) |
 | GET | `/api/lotto-max/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
 | GET | `/api/lotto-max/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
 | POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many draws matched 7…0 of the numbers, with the count expected by chance (each draw uses its era's odds), plus the draws with 3–7 matches. Stores nothing |
