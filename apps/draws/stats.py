@@ -134,3 +134,72 @@ def check(draws,
                for matches in reversed(range(LINE_SIZE + 1))]
 
     return summary, hits
+
+
+def gaps(draws,
+         picks):
+    """For every number: how many draws since it last appeared, and how unusual that is.
+
+    draws are (key, era, numbers) tuples, newest first: key is passed through untouched
+    (e.g. the draw date) and numbers are the numbers counted for that draw. picks is how
+    many numbers each draw counts: 7 (main) or 8 (main and bonus). A number only counts
+    in draws whose era includes it (51 and 52 only from 2026-04-14).
+    Returns one dict per number from 1 to the highest era:
+    - draws_since: draws since it last appeared (0 = in the newest draw), or None if it
+      never appeared in these draws
+    - last_seen: the key of that draw, or None
+    - possible: draws in which it could have been drawn
+    - longest: the longest run of possible draws without it, including the current one
+    - chance: the probability that a given number goes this many draws without
+      appearing (or all possible draws, if never seen): the product of (1 - picks / era)
+      over those draws
+    - expected_gap: the average number of draws between appearances in the newest
+      draw's era: (1 - p) / p with p = picks / era
+    """
+
+    draws = list(draws)
+    highest = max((era for key, era, numbers in draws),
+                  default=0)
+    newest_era = (draws[0][1] if (draws) else highest)
+    rows = []
+    for number in range(1,
+                        highest + 1):
+        draws_since = 0
+        last_seen = None
+        seen = False
+        possible = 0
+        run = 0
+        longest = 0
+        chance = 1.0
+        for key, era, numbers in draws:
+            if (era < number):
+                continue
+
+            possible += 1
+            if (number in numbers):
+                longest = max(longest,
+                              run)
+                run = 0
+                if (not seen):
+                    seen = True
+                    last_seen = key
+
+                continue
+
+            run += 1
+            if (not seen):
+                draws_since += 1
+                chance *= 1 - picks / era
+
+        longest = max(longest,
+                      run)
+        probability = picks / newest_era
+        rows.append({"number": number,
+                     "draws_since": (draws_since if (seen) else None),
+                     "last_seen": last_seen,
+                     "possible": possible,
+                     "longest": longest,
+                     "chance": chance,
+                     "expected_gap": (1 - probability) / probability})
+
+    return rows

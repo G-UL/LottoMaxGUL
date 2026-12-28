@@ -4,6 +4,7 @@ from django.test import SimpleTestCase
 # App
 from apps.draws.stats import (check,
                               frequency,
+                              gaps,
                               odds)
 
 
@@ -340,3 +341,130 @@ class CheckTests(SimpleTestCase):
         self.assertEqual({(row["draws"], row["expected"]) for row in summary},
                          {(0,
                            0)})
+
+
+# gaps(): (key, era, numbers) per draw, newest first.
+GAP_DRAWS = [("d3",
+              52,
+              [51,
+               1,
+               2,
+               3,
+               4,
+               5,
+               6]),
+             ("d2",
+              50,
+              [1,
+               10,
+               11,
+               12,
+               13,
+               14,
+               15]),
+             ("d1",
+              50,
+              [20,
+               21,
+               22,
+               23,
+               24,
+               25,
+               26]),
+             ("d0",
+              49,
+              [1,
+               30,
+               31,
+               32,
+               33,
+               34,
+               35])]
+# Chance that one number misses a draw, by era (7 numbers drawn).
+MISS_52 = 1 - 7 / 52
+MISS_50 = 1 - 7 / 50
+
+
+class GapsTests(SimpleTestCase):
+
+    def setUp(self):
+
+        self.rows = by_number(gaps(GAP_DRAWS,
+                                   picks=7))
+
+
+    def test_one_row_per_number(self):
+
+        self.assertEqual(list(self.rows),
+                         list(range(1,
+                                    53)))
+
+
+    def test_in_newest_draw(self):
+
+        row = self.rows[1]
+        self.assertEqual((row["draws_since"], row["last_seen"], row["chance"]),
+                         (0,
+                          "d3",
+                          1.0))
+        # Missed only d1, between two appearances.
+        self.assertEqual(row["longest"],
+                         1)
+
+
+    def test_draws_since_and_chance_mix_eras(self):
+
+        row = self.rows[20]
+        self.assertEqual((row["draws_since"], row["last_seen"]),
+                         (2,
+                          "d1"))
+        self.assertAlmostEqual(row["chance"],
+                               MISS_52 * MISS_50)
+
+
+    def test_longest_includes_older_runs(self):
+
+        # 10: missed d3, appeared in d2, then missed d1 and d0.
+        row = self.rows[10]
+        self.assertEqual(row["draws_since"],
+                         1)
+        self.assertEqual(row["longest"],
+                         2)
+
+
+    def test_only_possible_draws_count(self):
+
+        self.assertEqual({number: self.rows[number]["possible"] for number in (49,
+                                                                                50,
+                                                                                51,
+                                                                                52)},
+                         {49: 4,
+                          50: 3,
+                          51: 1,
+                          52: 1})
+        self.assertEqual(self.rows[51]["draws_since"],
+                         0)
+
+
+    def test_never_seen(self):
+
+        row = self.rows[50]
+        self.assertEqual((row["draws_since"], row["last_seen"], row["longest"]),
+                         (None,
+                          None,
+                          3))
+        self.assertAlmostEqual(row["chance"],
+                               MISS_52 * MISS_50 * MISS_50)
+
+
+    def test_expected_gap_uses_newest_era(self):
+
+        self.assertAlmostEqual(self.rows[1]["expected_gap"],
+                               45 / 7)
+
+
+    def test_no_draws(self):
+
+        self.assertEqual(gaps([],
+                              picks=7),
+                         [])
