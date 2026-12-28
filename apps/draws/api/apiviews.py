@@ -18,6 +18,7 @@ from apps.draws.stats import (LINE_SIZE,
                               LOW_SAMPLE_EXPECTED,
                               check,
                               frequency,
+                              gaps,
                               odds)
 
 
@@ -105,6 +106,16 @@ def parse_line(value,
         raise ValidationError({name: "The numbers must all be different."})
 
     return sorted(value)
+
+
+def counted_numbers(draw,
+                    include_bonus):
+    """The numbers of a draw that statistics count: the 7 main ones, plus the bonus
+    when include_bonus is true (needs numbers prefetched)."""
+
+    return [number.number
+            for number in draw.numbers.all()
+            if (include_bonus or not number.is_bonus)]
 
 
 def rounded(row):
@@ -197,9 +208,8 @@ class FrequencyView(APIView):
             draws = draws[:last]
 
         data = [(draw.era,
-                 [number.number
-                  for number in draw.numbers.all()
-                  if (include_bonus or not number.is_bonus)])
+                 counted_numbers(draw,
+                                 include_bonus))
                 for draw in draws]
         rows = frequency(data,
                          picks=(WITH_BONUS_PICKS if (include_bonus) else MAIN_PICKS))
@@ -267,3 +277,41 @@ class CheckView(APIView):
                                       "matched": hit["matched"],
                                       "bonus_matched": hit["bonus_matched"]}
                                      for hit in hits]})
+
+
+class GapsView(APIView):
+    """GET /api/lotto-max/stats/gaps/?era=&include_bonus=false
+
+    For every number: draws since it last appeared, its longest gap and the chance of
+    a gap that long (see stats.gaps).
+    """
+
+
+    def get(self,
+            request):
+
+        params = request.query_params
+        era = (parse_era(params["era"]) if ("era" in params) else None)
+        include_bonus = parse_bool("include_bonus",
+                                   params.get("include_bonus",
+                                              "false"))
+        draws = LottoMaxDraw.objects.prefetch_related("numbers")
+        if (era):
+            draws = draws.filter(era=era)
+
+        data = [(draw.date,
+                 draw.era,
+                 counted_numbers(draw,
+                                 include_bonus))
+                for draw in draws]
+        rows = gaps(data,
+                    picks=(WITH_BONUS_PICKS if (include_bonus) else MAIN_PICKS))
+
+        # chance is not rounded: long gaps have tiny chances, like the odds.
+        return Response({"era": era,
+                         "include_bonus": include_bonus,
+                         "draws": len(data),
+                         "newest": (data[0][0] if (data) else None),
+                         "numbers": [{**rounded(row),
+                                      "chance": row["chance"]}
+                                     for row in rows]})

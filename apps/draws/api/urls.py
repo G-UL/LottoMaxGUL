@@ -6,6 +6,7 @@ from django.urls import path
 from apps.draws.api.apiviews import (CheckView,
                                      DrawListView,
                                      FrequencyView,
+                                     GapsView,
                                      LatestDrawView,
                                      OddsView)
 
@@ -23,6 +24,9 @@ urlpatterns = [
     path("stats/frequency/",
          FrequencyView.as_view(),
          name="stats-frequency"),
+    path("stats/gaps/",
+         GapsView.as_view(),
+         name="stats-gaps"),
     path("stats/odds/",
          OddsView.as_view(),
          name="stats-odds"),

@@ -8,6 +8,7 @@ from apps.draws.tests.factories import (BONUS,
 
 
 FREQUENCY_URL = "/api/lotto-max/stats/frequency/"
+GAPS_URL = "/api/lotto-max/stats/gaps/"
 ODDS_URL = "/api/lotto-max/stats/odds/"
 BAD_QUERIES = ["?era=51",
                "?last=0",
@@ -160,3 +161,116 @@ class OddsApiTests(TestCase):
                                  400)
                 self.assertIn("pool",
                               response.json())
+
+
+class GapsApiTests(TestCase):
+
+    def setUp(self):
+
+        # Main numbers 1-6 and 49, bonus 7 (see factories.MAIN), newest last here.
+        make_draw("2009-09-25")
+        make_draw("2019-05-14")
+        make_draw("2026-04-14",
+                  main=[10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16])
+
+
+    def get(self,
+            query=""):
+        """GET the gap stats and return the JSON body."""
+
+        response = self.client.get(GAPS_URL + query)
+        self.assertEqual(response.status_code,
+                         200,
+                         response.content)
+
+        return response.json()
+
+
+    def test_all_eras(self):
+
+        body = self.get()
+        self.assertEqual({key: body[key] for key in ("era",
+                                                     "include_bonus",
+                                                     "draws",
+                                                     "newest")},
+                         {"era": None,
+                          "include_bonus": False,
+                          "draws": 3,
+                          "newest": "2026-04-14"})
+        self.assertEqual(len(body["numbers"]),
+                         52)
+        # 1 missed the newest (1-52) draw and was in the 1-50 draw before it.
+        row = body["numbers"][0]
+        self.assertEqual({key: row[key] for key in ("number",
+                                                    "draws_since",
+                                                    "last_seen",
+                                                    "possible",
+                                                    "longest")},
+                         {"number": 1,
+                          "draws_since": 1,
+                          "last_seen": "2019-05-14",
+                          "possible": 3,
+                          "longest": 1})
+        self.assertAlmostEqual(row["chance"],
+                               1 - 7 / 52)
+
+
+    def test_chance_is_not_rounded(self):
+
+        # 52 never appeared: one possible draw, chance 45/52 = 0.86538461...
+        row = self.get()["numbers"][51]
+        self.assertIsNone(row["draws_since"])
+        self.assertEqual(row["chance"],
+                         1 - 7 / 52)
+
+
+    def test_bonus(self):
+
+        # The bonus 7 was in every draw, so it counts as seen in the newest one.
+        row = self.get("?include_bonus=true")["numbers"][6]
+        self.assertEqual(row["draws_since"],
+                         0)
+        self.assertAlmostEqual(row["expected_gap"],
+                               (1 - 8 / 52) / (8 / 52),
+                               places=4)
+
+
+    def test_era_filter(self):
+
+        body = self.get("?era=50")
+        self.assertEqual((body["draws"], body["newest"], len(body["numbers"])),
+                         (1,
+                          "2019-05-14",
+                          50))
+
+
+    def test_bad_parameters(self):
+
+        for query in ("?era=51",
+                      "?include_bonus=yes"):
+            with self.subTest(query=query):
+                self.assertEqual(self.client.get(GAPS_URL + query).status_code,
+                                 400)
+
+
+    def test_few_queries(self):
+
+        # draws + prefetched numbers, however many draws there are.
+        with self.assertNumQueries(2):
+            self.get()
+
+
+    def test_no_draws(self):
+
+        LottoMaxDraw.objects.all().delete()
+        body = self.get()
+        self.assertEqual((body["draws"], body["newest"], body["numbers"]),
+                         (0,
+                          None,
+                          []))
