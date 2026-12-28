@@ -19,7 +19,9 @@ from apps.draws.stats import (LINE_SIZE,
                               check,
                               frequency,
                               gaps,
-                              odds)
+                              low_numbers,
+                              odds,
+                              summary)
 
 
 DEFAULT_POOL = "52"
@@ -315,3 +317,46 @@ class GapsView(APIView):
                          "numbers": [{**rounded(row),
                                       "chance": row["chance"]}
                                      for row in rows]})
+
+
+class SummaryView(APIView):
+    """GET /api/lotto-max/stats/summary/?era=&last=
+
+    Sum, odd/even, low/high and consecutive numbers of the main numbers, each next to
+    what chance predicts (see stats.summary). era filters first, then last keeps the
+    newest draws, as in FrequencyView.
+    """
+
+
+    def get(self,
+            request):
+
+        params = request.query_params
+        era = (parse_era(params["era"]) if ("era" in params) else None)
+        last = (parse_positive_int("last",
+                                   params["last"]) if ("last" in params) else None)
+        draws = LottoMaxDraw.objects.prefetch_related("numbers")
+        if (era):
+            draws = draws.filter(era=era)
+
+        if (last):
+            draws = draws[:last]
+
+        data = [(draw.era,
+                 counted_numbers(draw,
+                                 include_bonus=False))
+                for draw in draws]
+        result = summary(data)
+
+        return Response({"era": era,
+                         "last": last,
+                         "draws": len(data),
+                         # The highest "low" number of each era in these draws.
+                         "low_up_to": {str(draw_era): low_numbers(draw_era)
+                                       for draw_era in sorted({draw_era for draw_era, main in data})},
+                         "sum": {"average": round_float(result["sum"]["average"]),
+                                 "expected_average": round_float(result["sum"]["expected_average"]),
+                                 "buckets": [rounded(row) for row in result["sum"]["buckets"]]},
+                         "odd": [rounded(row) for row in result["odd"]],
+                         "low": [rounded(row) for row in result["low"]],
+                         "consecutive": rounded(result["consecutive"])})

@@ -10,6 +10,7 @@ from apps.draws.tests.factories import (BONUS,
 FREQUENCY_URL = "/api/lotto-max/stats/frequency/"
 GAPS_URL = "/api/lotto-max/stats/gaps/"
 ODDS_URL = "/api/lotto-max/stats/odds/"
+SUMMARY_URL = "/api/lotto-max/stats/summary/"
 BAD_QUERIES = ["?era=51",
                "?last=0",
                "?last=-3",
@@ -274,3 +275,109 @@ class GapsApiTests(TestCase):
                          (0,
                           None,
                           []))
+
+
+class SummaryApiTests(TestCase):
+
+    def setUp(self):
+
+        # Main numbers 1-6 and 49 (see factories.MAIN): sum 70, 4 odd, 5-6 in a row.
+        make_draw("2009-09-25")
+        make_draw("2019-05-14")
+        make_draw("2026-04-14",
+                  main=[2,
+                        4,
+                        6,
+                        8,
+                        30,
+                        40,
+                        52])
+
+
+    def get(self,
+            query=""):
+        """GET the summary stats and return the JSON body."""
+
+        response = self.client.get(SUMMARY_URL + query)
+        self.assertEqual(response.status_code,
+                         200,
+                         response.content)
+
+        return response.json()
+
+
+    def test_all_eras(self):
+
+        body = self.get()
+        self.assertEqual({key: body[key] for key in ("era",
+                                                     "last",
+                                                     "draws",
+                                                     "low_up_to")},
+                         {"era": None,
+                          "last": None,
+                          "draws": 3,
+                          "low_up_to": {"49": 24,
+                                        "50": 25,
+                                        "52": 26}})
+        self.assertEqual(body["sum"]["average"],
+                         round((70 + 70 + 142) / 3,
+                               4))
+        self.assertEqual({row["count"]: row["draws"] for row in body["odd"] if (row["draws"])},
+                         {0: 1,
+                          4: 2})
+        self.assertEqual(body["consecutive"]["draws"],
+                         2)
+        self.assertAlmostEqual(sum(row["expected"] for row in body["low"]),
+                               3,
+                               places=3)
+
+
+    def test_bonus_not_counted(self):
+
+        # The bonus 7 would make 5-6-7 and change the sum; it is left out.
+        body = self.get("?era=49")
+        self.assertEqual(body["sum"]["average"],
+                         70)
+
+
+    def test_era_and_last(self):
+
+        body = self.get("?era=50&last=5")
+        self.assertEqual((body["era"], body["last"], body["draws"], body["low_up_to"]),
+                         (50,
+                          5,
+                          1,
+                          {"50": 25}))
+        body = self.get("?last=1")
+        self.assertEqual((body["draws"], body["sum"]["average"]),
+                         (1,
+                          142))
+
+
+    def test_bad_parameters(self):
+
+        for query in ("?era=51",
+                      "?last=0",
+                      "?last=ten"):
+            with self.subTest(query=query):
+                self.assertEqual(self.client.get(SUMMARY_URL + query).status_code,
+                                 400)
+
+
+    def test_few_queries(self):
+
+        # draws + prefetched numbers, however many draws there are.
+        with self.assertNumQueries(2):
+            self.get()
+
+
+    def test_no_draws(self):
+
+        LottoMaxDraw.objects.all().delete()
+        body = self.get()
+        self.assertEqual((body["draws"], body["low_up_to"], body["sum"]),
+                         (0,
+                          {},
+                          {"average": None,
+                           "expected_average": None,
+                           "buckets": []}))

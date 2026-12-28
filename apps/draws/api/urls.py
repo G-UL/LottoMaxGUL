@@ -8,7 +8,8 @@ from apps.draws.api.apiviews import (CheckView,
                                      FrequencyView,
                                      GapsView,
                                      LatestDrawView,
-                                     OddsView)
+                                     OddsView,
+                                     SummaryView)
 
 
 app_name = "lottomax"
@@ -30,6 +31,9 @@ urlpatterns = [
     path("stats/odds/",
          OddsView.as_view(),
          name="stats-odds"),
+    path("stats/summary/",
+         SummaryView.as_view(),
+         name="stats-summary"),
     path("check/",
          CheckView.as_view(),
          name="check"),
