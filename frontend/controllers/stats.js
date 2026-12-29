@@ -141,6 +141,116 @@
 
 
 		/*
+		 * A shape chart: blue bars for the draws observed, a gold line for the draws
+		 * chance predicts (series 0, first so Chart.js 2 draws it on top).
+		 * rows: [{draws, expected}], labels: one per row, title(row) for the tooltip.
+		 */
+		function
+		expectedChart(rows,
+					  labels,
+					  xLabel,
+					  title)
+		{
+			return {
+				data: [pluck(rows,
+							 "expected"),
+					   pluck(rows,
+							 "draws")],
+				datasetOverride: [{backgroundColor: EXPECTED,
+								   borderColor: EXPECTED,
+								   borderWidth: 2,
+								   fill: false,
+								   pointRadius: 0,
+								   steppedLine: "middle",
+								   type: "line"},
+								  {backgroundColor: ACCENT,
+								   borderWidth: 0,
+								   hoverBackgroundColor: ACCENT_HOVER,
+								   type: "bar"}],
+				labels: labels,
+				options: {
+					legend: {display: false},
+					scales: {
+						xAxes: [{scaleLabel: {display: true,
+											  labelString: xLabel},
+								 ticks: {autoSkip: false,
+										 maxRotation: 0}}],
+						yAxes: [{scaleLabel: {display: true,
+											  labelString: "Draws"},
+								 ticks: {beginAtZero: true}}]
+					},
+					tooltips: {
+						callbacks: {
+							label: function (item)
+							{
+								var row = rows[item.index];
+								if (item.datasetIndex === 0)
+								{
+									return "Expected by chance: " + row.expected.toFixed(1);
+								}
+
+								return "Drawn: " + row.draws.toLocaleString("en-CA") + " draws";
+							},
+							title: function (items)
+							{
+								return title(rows[items[0].index]);
+							}
+						},
+						// Last dataset first: the bar above the line.
+						itemSort: function (a,
+											b)
+						{
+							return b.datasetIndex - a.datasetIndex;
+						},
+						// One tooltip per bar, even with two datasets.
+						mode: "index"
+					}
+				},
+				series: ["Expected by chance",
+						 "Draws"]
+			};
+		}
+
+
+		/*
+		 * The sum buckets worth showing: the API covers every possible sum (20-29 to
+		 * 340-349), but the extremes almost never happen. Keep the buckets from the
+		 * first to the last that was drawn or that chance expects at least once.
+		 */
+		function
+		sumBuckets(buckets)
+		{
+			var shown = buckets.map(
+				function (bucket)
+				{
+					return 0 < bucket.draws ||
+						   1 <= bucket.expected;
+				}
+			);
+			var first = shown.indexOf(true);
+			var last = shown.lastIndexOf(true);
+
+			return buckets.slice(first,
+								 last + 1);
+		}
+
+
+		/*
+		 * "1–24 in the 1–49 era, 1–25 in the 1–50 era" from {"49": 24, "50": 25}.
+		 */
+		function
+		lowText(lowUpTo)
+		{
+			return Object.keys(lowUpTo).map(
+				function (era)
+				{
+					return "1–" + lowUpTo[era] + " in the 1–" + era + " era";
+				}
+			).join(", ");
+		}
+
+
+		/*
 		 * The number with the least likely current gap, and how often chance alone
 		 * gives at least one of the numbers a gap that unlikely:
 		 * about 1 - (1 - chance)^count (treating the numbers as independent).
@@ -197,6 +307,9 @@
 					vm.gaps = null;
 					vm.loading = false;
 					vm.result = null;
+					vm.shape = null;
+					// The chart switch in Shape of draws: "sum", "odd" or "low".
+					vm.shapeChart = "sum";
 					// The section switch: "gaps", "shape" or "pairs". The view swaps
 					// sections with ng-if (Chart.js 2 cannot size a hidden chart).
 					vm.section = "gaps";
@@ -271,6 +384,45 @@
 					{
 						vm.result = data;
 						vm.summary = describe(data);
+						if (vm.section === "shape")
+						{
+							vm.shape = {
+								consecutive: data.consecutive,
+								low: expectedChart(
+									data.low,
+									pluck(data.low,
+										  "count"),
+									"Low numbers in the draw",
+									function (row)
+									{
+										return row.count + " low, " + (7 - row.count) + " high";
+									}
+								),
+								lowText: lowText(data.low_up_to),
+								odd: expectedChart(
+									data.odd,
+									pluck(data.odd,
+										  "count"),
+									"Odd numbers in the draw",
+									function (row)
+									{
+										return row.count + " odd, " + (7 - row.count) + " even";
+									}
+								),
+								sum: expectedChart(
+									sumBuckets(data.sum.buckets),
+									// Only where each range starts, so the labels fit.
+									pluck(sumBuckets(data.sum.buckets),
+										  "from"),
+									"Sum of the 7 numbers (from)",
+									function (row)
+									{
+										return "Sum " + row.from + "–" + row.to;
+									}
+								)
+							};
+						}
+
 						if (vm.section === "gaps")
 						{
 							vm.gaps = {chart: gapsChart(data.numbers),

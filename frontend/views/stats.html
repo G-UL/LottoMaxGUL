@@ -123,6 +123,93 @@
 
 	<section ng-if="stats.section === 'shape'">
 		<h2>Shape of draws</h2>
+
+		<p class="muted">
+			Bars: draws observed. Line: draws chance predicts, using each draw's own number
+			range. Main numbers only.
+		</p>
+
+		<div class="chart-controls">
+			<div aria-label="Chart"
+				 class="switch"
+				 role="group">
+				<button aria-pressed="{{stats.shapeChart === 'sum'}}"
+						ng-class="{current: stats.shapeChart === 'sum'}"
+						ng-click="stats.shapeChart = 'sum'"
+						type="button">
+					Sum
+				</button>
+
+				<button aria-pressed="{{stats.shapeChart === 'odd'}}"
+						ng-class="{current: stats.shapeChart === 'odd'}"
+						ng-click="stats.shapeChart = 'odd'"
+						type="button">
+					Odd/even
+				</button>
+
+				<button aria-pressed="{{stats.shapeChart === 'low'}}"
+						ng-class="{current: stats.shapeChart === 'low'}"
+						ng-click="stats.shapeChart = 'low'"
+						type="button">
+					Low/high
+				</button>
+			</div>
+		</div>
+
+		<div ng-if="stats.shapeChart === 'sum'">
+			<p>
+				Average sum: <strong>{{stats.result.sum.average | number:1}}</strong>
+				(chance predicts {{stats.result.sum.expected_average | number:1}}).
+			</p>
+
+			<canvas class="chart
+						   chart-bar"
+					chart-data="stats.shape.sum.data"
+					chart-dataset-override="stats.shape.sum.datasetOverride"
+					chart-labels="stats.shape.sum.labels"
+					chart-options="stats.shape.sum.options"
+					chart-series="stats.shape.sum.series">
+			</canvas>
+
+			<p class="muted">
+				Sums near the middle are common because many more combinations add up to
+				them. Sums the chance line barely reaches are left out.
+			</p>
+		</div>
+
+		<div ng-if="stats.shapeChart === 'odd'">
+			<canvas class="chart
+						   chart-bar"
+					chart-data="stats.shape.odd.data"
+					chart-dataset-override="stats.shape.odd.datasetOverride"
+					chart-labels="stats.shape.odd.labels"
+					chart-options="stats.shape.odd.options"
+					chart-series="stats.shape.odd.series">
+			</canvas>
+		</div>
+
+		<div ng-if="stats.shapeChart === 'low'">
+			<p class="muted">
+				Low numbers: {{stats.shape.lowText}}.
+			</p>
+
+			<canvas class="chart
+						   chart-bar"
+					chart-data="stats.shape.low.data"
+					chart-dataset-override="stats.shape.low.datasetOverride"
+					chart-labels="stats.shape.low.labels"
+					chart-options="stats.shape.low.options"
+					chart-series="stats.shape.low.series">
+			</canvas>
+		</div>
+
+		<p>
+			Two numbers in a row (like 14 and 15):
+			<strong>{{stats.result.consecutive.draws | number}}</strong> of
+			{{stats.result.draws | number}} draws (chance predicts
+			{{stats.result.consecutive.expected | number:1}}). That is normal: with 7
+			numbers, more than half of all draws have a pair in a row.
+		</p>
 	</section>
 
 	<section ng-if="stats.section === 'pairs'">
