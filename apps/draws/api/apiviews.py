@@ -60,7 +60,8 @@ def parse_positive_int(name,
                        value):
     """Return value as a whole number of at least 1, or raise a 400 error."""
 
-    if (not value.isdigit() or int(value) < 1):
+    if (not value.isdigit() or
+        int(value) < 1):
 
         raise ValidationError({name: "Must be a whole number of at least 1."})
 
@@ -118,7 +119,8 @@ def counted_numbers(draw,
 
     return [number.number
             for number in draw.numbers.all()
-            if (include_bonus or not number.is_bonus)]
+            if (include_bonus or
+                not number.is_bonus)]
 
 
 def rounded(row):
@@ -156,7 +158,9 @@ class DrawListView(generics.ListAPIView):
                             params["from"]) if ("from" in params) else None)
         end = (parse_date("to",
                           params["to"]) if ("to" in params) else None)
-        if (start and end and end < start):
+        if (start and
+            end and
+            end < start):
 
             raise ValidationError({"to": "Must not be before from."})
 
