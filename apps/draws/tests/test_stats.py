@@ -8,6 +8,7 @@ from django.test import SimpleTestCase
 
 # App
 from apps.draws.stats import (check,
+                              companions,
                               frequency,
                               gaps,
                               hypergeometric,
@@ -663,7 +664,9 @@ class SummaryTests(SimpleTestCase):
 
         buckets = self.result["sum"]["buckets"]
         # 28 (lowest for any era) to 343 (highest for 1-52), in steps of 10.
-        self.assertEqual((buckets[0]["from"], buckets[0]["to"], buckets[-1]["from"]),
+        self.assertEqual((buckets[0]["from"],
+                          buckets[0]["to"],
+                          buckets[-1]["from"]),
                          (20,
                           29,
                           340))
@@ -715,11 +718,14 @@ class SummaryTests(SimpleTestCase):
     def test_no_draws(self):
 
         result = summary([])
-        self.assertEqual((result["sum"]["average"], result["sum"]["expected_average"], result["sum"]["buckets"]),
+        self.assertEqual((result["sum"]["average"],
+                          result["sum"]["expected_average"],
+                          result["sum"]["buckets"]),
                          (None,
                           None,
                           []))
-        self.assertEqual({(row["draws"], row["expected"]) for row in result["odd"] + result["low"]},
+        self.assertEqual({(row["draws"],
+                           row["expected"]) for row in result["odd"] + result["low"]},
                          {(0,
                            0)})
         self.assertEqual(result["consecutive"],
@@ -794,9 +800,11 @@ class PairsTests(SimpleTestCase):
                          {(1, 50): 2,
                           (1, 51): 1,
                           (51, 52): 1})
-        self.assertAlmostEqual(self.rows[(51, 52)]["expected"],
+        self.assertAlmostEqual(self.rows[(51,
+                                          52)]["expected"],
                                pair_chance(52))
-        self.assertEqual(self.rows[(51, 52)]["count"],
+        self.assertEqual(self.rows[(51,
+                                    52)]["count"],
                          1)
 
 
@@ -813,3 +821,179 @@ class PairsTests(SimpleTestCase):
 
         self.assertEqual(pairs([]),
                          [])
+
+
+# companions(): (era, numbers) per draw. 7 is in the first three draws.
+COMPANION_DRAWS = [(49,
+                    ONE_TO_SEVEN),
+                   (50,
+                    [7,
+                     10,
+                     11,
+                     12,
+                     13,
+                     14,
+                     50]),
+                   (52,
+                    [1,
+                     7,
+                     20,
+                     21,
+                     22,
+                     51,
+                     52]),
+                   (52,
+                    [30,
+                     31,
+                     32,
+                     33,
+                     34,
+                     35,
+                     36])]
+
+
+class CompanionsTests(SimpleTestCase):
+
+    def rows(self,
+             picked,
+             draws=COMPANION_DRAWS,
+             picks=7):
+        """companions() rows indexed by number."""
+
+        result = companions(draws,
+                            picked,
+                            picks)
+
+        return result["draws"], {row["number"]: row for row in result["numbers"]}
+
+
+    def test_one_picked_number(self):
+
+        sample, rows = self.rows([7])
+        self.assertEqual(sample,
+                         3)
+        # Every number but 7, up to the highest era.
+        self.assertEqual(list(rows),
+                         [number for number in range(1,
+                                                     53) if (number != 7)])
+        # 1 was with 7 in the 1-49 and the 1-52 draws.
+        self.assertEqual((rows[1]["count"], rows[1]["draws"]),
+                         (2,
+                          3))
+        self.assertAlmostEqual(rows[1]["rate"],
+                               2 / 3)
+        expected = 6 / 48 + 6 / 49 + 6 / 51
+        self.assertAlmostEqual(rows[1]["expected"],
+                               expected)
+        self.assertAlmostEqual(rows[1]["expected_rate"],
+                               expected / 3)
+        self.assertAlmostEqual(rows[1]["ratio"],
+                               2 / expected)
+
+
+    def test_only_draws_where_the_number_could_be_drawn(self):
+
+        sample, rows = self.rows([7])
+        # 50 joined in 2019, 51 and 52 in 2026.
+        self.assertEqual({number: (rows[number]["count"],
+                                   rows[number]["draws"]) for number in (50,
+                                                                         51)},
+                         {50: (1,
+                               2),
+                          51: (1,
+                               1)})
+        self.assertAlmostEqual(rows[51]["expected_rate"],
+                               6 / 51)
+
+
+    def test_two_picked_numbers(self):
+
+        sample, rows = self.rows([7,
+                                  1])
+        self.assertEqual(sample,
+                         2)
+        self.assertNotIn(1,
+                         rows)
+        self.assertEqual((rows[2]["count"],
+                          rows[20]["count"]),
+                         (1,
+                          1))
+        self.assertAlmostEqual(rows[20]["expected"],
+                               5 / 47 + 5 / 50)
+
+
+    def test_bonus_counts_eight_numbers(self):
+
+        sample, rows = self.rows([7],
+                                 picks=8)
+        self.assertAlmostEqual(rows[1]["expected"],
+                               7 / 48 + 7 / 49 + 7 / 51)
+
+
+    def test_expected_matches_counting(self):
+
+        # In 1..10 with 4 drawn and 2 picked, list every draw that has both picked
+        # numbers: each other number is in (4 - 2) / (10 - 2) of them.
+        sets = [chosen for chosen in every_set(10,
+                                               4) if ({1,
+                                                       2} <= set(chosen))]
+        sample, rows = self.rows([1,
+                                  2],
+                                 draws=[(10,
+                                         chosen) for chosen in sets],
+                                 picks=4)
+        self.assertEqual(sample,
+                         len(sets))
+        for number, row in rows.items():
+            with self.subTest(number=number):
+                self.assertAlmostEqual(row["rate"],
+                                       row["expected_rate"])
+                self.assertAlmostEqual(row["expected_rate"],
+                                       2 / 8)
+
+
+    def test_picked_numbers_never_drawn_together(self):
+
+        sample, rows = self.rows([1,
+                                  30])
+        self.assertEqual(sample,
+                         0)
+        self.assertEqual({(row["count"],
+                           row["draws"],
+                           row["rate"],
+                           row["expected"],
+                           row["expected_rate"],
+                           row["ratio"])
+                          for row in rows.values()},
+                         {(0,
+                           0,
+                           None,
+                           0,
+                           None,
+                           None)})
+
+
+    def test_bad_picks(self):
+
+        for picked in ([],
+                       [1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7],
+                       [7,
+                        7]):
+            with self.subTest(picked=picked):
+                with self.assertRaises(ValueError):
+                    companions(COMPANION_DRAWS,
+                               picked)
+
+
+    def test_no_draws(self):
+
+        self.assertEqual(companions([],
+                                    [7]),
+                         {"draws": 0,
+                          "numbers": []})

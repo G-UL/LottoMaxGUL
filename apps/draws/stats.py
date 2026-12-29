@@ -16,6 +16,8 @@ LOW_SAMPLE_EXPECTED = 30
 LINE_SIZE = 7
 # check() lists the draws with at least this many matches (the smallest prize needs 3).
 MIN_LISTED_MATCHES = 3
+# companions() takes 1 to this many picked numbers (a 7th would leave no companion).
+MAX_COMPANION_PICKS = 6
 # summary() groups the sum of the 7 numbers in ranges this wide: 180-189, 190-199, ...
 SUM_BUCKET = 10
 
@@ -406,3 +408,68 @@ def pairs(draws):
                          "ratio": count / expected})
 
     return rows
+
+
+def companions(draws,
+               picked,
+               picks=LINE_SIZE):
+    """How often each other number was drawn in the draws that had all the picked numbers.
+
+    draws are (era, numbers) pairs, numbers being the numbers counted for that draw;
+    picks is how many that is: 7 (main) or 8 (main and bonus). picked is 1 to
+    MAX_COMPANION_PICKS different numbers.
+    In a draw that has the k picked numbers, the other picks - k are spread evenly over
+    the era - k numbers left, so each of them was drawn with chance
+    (picks - k) / (era - k): 6 / 51 for one picked number in 1-52. A number only counts
+    in draws whose era includes it (51 and 52 only from 2026-04-14).
+    Returns a dict:
+    - draws: how many draws had all the picked numbers (the sample)
+    - numbers: one dict per other number from 1 to the highest era, in order: number,
+      count (drawn in the sample), draws (sample draws where it could be drawn), rate
+      (count / draws), expected (count chance predicts), expected_rate
+      (expected / draws) and ratio (count / expected). The last three are None, and
+      rate too, when draws is 0.
+    """
+
+    picked = list(picked)
+    wanted = set(picked)
+    if (len(wanted) != len(picked) or
+        not 1 <= len(wanted) <= MAX_COMPANION_PICKS):
+
+        raise ValueError(f"Pick 1 to {MAX_COMPANION_PICKS} different numbers: {picked}")
+
+    k = len(wanted)
+    draws = list(draws)
+    highest = max((era for era, numbers in draws),
+                  default=0)
+    sample = Counter()
+    together = Counter()
+    for era, numbers in draws:
+        numbers = set(numbers)
+        if (wanted <= numbers):
+            sample[era] += 1
+            together.update(numbers - wanted)
+
+    rows = []
+    for number in range(1,
+                        highest + 1):
+        if (number in wanted):
+            continue
+
+        possible = {era: total
+                    for era, total in sample.items()
+                    if (number <= era)}
+        total = sum(possible.values())
+        expected = sum(count * (picks - k) / (era - k)
+                       for era, count in possible.items())
+        count = together[number]
+        rows.append({"number": number,
+                     "count": count,
+                     "draws": total,
+                     "rate": (count / total if (total) else None),
+                     "expected": expected,
+                     "expected_rate": (expected / total if (total) else None),
+                     "ratio": (count / expected if (expected) else None)})
+
+    return {"draws": sum(sample.values()),
+            "numbers": rows}
