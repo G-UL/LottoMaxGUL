@@ -141,6 +141,23 @@ The warning must be impossible to miss:
   "Based on only N draws: this is noise, not a pattern."; otherwise "Based on N draws."
 - Bars are **not** faded (same as the frequency page): the banner carries the warning.
 
+## Explanation panels
+
+Every page with statistics (Frequency, Stats sections, Odds, Check, Companions) has a
+"How is this calculated?" panel: a `<details class="explain">` element, closed by default,
+with the same three parts:
+
+1. **What it shows**: one or two sentences.
+2. **How it is calculated**: the formula worked through with the numbers on the screen
+   (they follow the filters and picks), using one example (number 1, 3 matches, the longest
+   gap, the top pair, the most frequent companion).
+3. **How to read it**: what is normal by chance (usually ± 2 standard deviations, with the
+   look-elsewhere effect where many things are compared) and that it does not predict the
+   next draw.
+
+Each panel ends with a "Learn more" link to its section of `docs/PROBABILITY.md` on GitHub
+(`PROBABILITY_URL` in `app.js`).
+
 ## Frontend views (AngularJS, ngRoute)
 
 1. **`#!/` Home**: latest winning numbers card, next draw date (Tuesday/Friday; holiday
@@ -193,6 +210,8 @@ Every page footer: attribution, unofficial notice, independence notice (see CLAU
   then write `docs/PROBABILITY.md`, a beginner-friendly walkthrough of every probability
   formula used in the app (combinations, hypergeometric odds, normalized frequency,
   conditional probability for companions, why small samples mislead), with worked examples
+  from the real draws; and a "How is this calculated?" panel on every statistics page
+  (see "Explanation panels" below)
 - **Phase 5 — Automation**: weekly `import_kaggle` cron job (see below)
 - **Phase 6 — Optional**: simulator, near-real-time updates from the Lottizen API, deployment (gunicorn, PostgreSQL, nginx in Docker)
 

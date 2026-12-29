@@ -78,6 +78,10 @@ STATICFILES_DIRS = [
 - Loading: `<p class="loader" ng-if="..." role="status">Loading…</p>` (fades in after 0.3 s).
 - Charts: swap them with `ng-if`, not `ng-show` (Chart.js 2 cannot size a hidden chart). In a
   mixed chart, Chart.js 2 draws the first dataset on top, so lines go before bars.
+- Statistics get a "How is this calculated?" panel (`<details class="explain">`, see
+  `docs/SPEC.md`, "Explanation panels"). Its numbers come from an `explanation(data)` helper in
+  the controller, not long expressions in the view, and it links to `docs/PROBABILITY.md`
+  through `PROBABILITY_URL`.
 - `STATIC_URL` (`app.js`) and `PAGE_SIZE` (`controllers/draws.js`) must match `config/settings.py`.
 - Run the dev server and hard-reload (Cmd+Shift+R) after changing frontend files; browsers
   cache static files.
