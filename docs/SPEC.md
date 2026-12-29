@@ -158,7 +158,18 @@ The warning must be impossible to miss:
    - Raw `frequency` is not charted (only comparable within one era)
 4. **`#!/odds`**: odds table comparing the old (50) and new (52) formats
 5. **`#!/check`**: enter 7 numbers → past match results
-6. **`#!/stats`**: hot/cold, pairs table (heatmap style), sum distribution, odd/even ratio
+6. **`#!/stats`**: one page, three sections behind a switch (only the chosen one is loaded);
+   independence notice at the top; filters: era for all, last N draws for shape and pairs,
+   include bonus for gaps
+   - **Draws since last seen** (not "hot/cold"): bar per number with the average gap by
+     chance as a line; tooltip with the longest gap and the chance of a gap that long; the
+     longest current gap with how often chance gives *some* number a gap that unusual;
+     "a long gap does not make a number due"
+   - **Shape of draws**: switch Sum | Odd/even | Low/high, bars observed vs a line expected
+     by chance; average sum; draws with two numbers in a row vs chance
+   - **Pairs**: switch Heatmap | Most often together. Heatmap: 52×52 squares coloured by
+     ratio (blue below 1, gold above), hover for the pair. Table: the top 20 pairs. Both
+     explain that with 1,326 pairs some always look unusual by chance
 7. **`#!/companions`**: pick 1–6 numbers → bar chart of each companion number's observed rate,
    expected-rate reference line, sample size and small-sample warning
 8. **(Later) `#!/simulator`**: "What if I bought a $6 ticket every week for N years?" random simulation
