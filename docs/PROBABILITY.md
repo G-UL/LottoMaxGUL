@@ -11,9 +11,9 @@ predicts the next draw (see section 8).
 1. [Counting combinations](#1-counting-combinations)
 2. [The chance of matching k numbers](#2-the-chance-of-matching-k-numbers)
 3. [Expected vs observed](#3-expected-vs-observed)
-4. Shape of draws (coming next)
-5. Gaps and the look-elsewhere effect (coming next)
-6. Pairs (coming next)
+4. [Shape of draws](#4-shape-of-draws)
+5. [Gaps and the look-elsewhere effect](#5-gaps-and-the-look-elsewhere-effect)
+6. [Pairs](#6-pairs)
 7. Companions and small samples (coming next)
 8. Why none of this predicts the next draw (coming next)
 
@@ -208,3 +208,158 @@ The fewer the draws, the wider this band. For 51 and 52 (expected 9.7) the stand
 deviation is about 2.9, so anything from about 4 to 16 times, a ratio from about 0.4 to
 1.6, is normal. That is why the Frequency page marks numbers expected fewer than 30 times
 as "too few draws to judge".
+
+## 4. Shape of draws
+
+*Used on: Stats, "Shape of draws".*
+
+### The sum of the 7 numbers
+
+The smallest possible sum in 1–52 is 1 + 2 + ... + 7 = 28, the largest 46 + ... + 52 = 343.
+Sums near the middle are far more common, simply because far more lines add up to them:
+only one line sums to 28, but 1,399,069 lines sum to 185, one of the two most common sums
+(185 and 186, either side of the middle).
+
+**The average sum.** The average of the numbers 1..N is (N + 1) / 2, and a draw adds up 7
+of them, so:
+
+```
+average sum = 7 × (N + 1) / 2        1–49: 175     1–50: 178.5     1–52: 185.5
+```
+
+Over all draws, each draw adds its own era's average, which gives **177.5**. The real
+average was **176.7**.
+
+Is 0.8 below a lot? One draw's sum has a standard deviation of about 36 (for draws without
+putting numbers back: √(7 × (N² − 1) / 12 × (N − 7) / (N − 1))). An average over 1,297
+draws wobbles much less: 36 / √1,297 ≈ 1.0. So 0.8 off is well within normal.
+
+**The whole distribution, by counting.** The site does not simulate draws; it counts every
+possible line exactly. Listing all 133,784,560 lines one by one would be slow, so it builds
+the answer up one number at a time:
+
+```
+ways[size][total] = how many sets of `size` numbers, from the numbers added so far, sum to `total`
+```
+
+Start with only the empty set (size 0, total 0). Adding number m, every set of size s − 1
+can either take m (becoming a set of size s with total + m) or leave it out. After adding
+1..N, `ways[7][total]` is the exact number of lines with that sum; divide by C(N, 7) for the
+chance. The tests compare this with listing every set in small ranges.
+
+The chart groups sums in ranges of 10. Real counts follow the chance line closely: for
+example 137 draws summed to 170–179, against 141.2 predicted.
+
+### Odd/even and low/high
+
+How many of the 7 numbers are odd? This is the same hypergeometric idea as matching your
+line (section 2), with the odd numbers as the "marked" ones: 25 odd numbers in 1–49 and
+1–50, 26 in 1–52.
+
+```
+P(j odd) = C(odd, j) × C(N − odd, 7 − j) / C(N, 7)
+```
+
+For 1–52 (26 odd, 26 even):
+
+| Odd numbers | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Chance | 0.5% | 4.5% | 16.0% | 29.1% | 29.1% | 16.0% | 4.5% | 0.5% |
+
+So 3 or 4 odd numbers happen in about 58% of draws, and all 7 odd (or all 7 even) in about
+1 draw in 200. Over all draws, 395 had 4 odd numbers (381.2 predicted) and 6 had 7 odd
+(6.6 predicted).
+
+**Low/high** works the same way, with "low" meaning the lower half of the range: 1–24 in
+1–49, 1–25 in 1–50 and 1–26 in 1–52.
+
+### Two numbers in a row
+
+How likely is a draw with at least two consecutive numbers, like 14 and 15? It is easier
+to count the opposite: draws with **no** two numbers in a row.
+
+Take such a draw, sorted: a1 < a2 < ... < a7, each at least 2 more than the one before.
+Subtract 0 from a1, 1 from a2, 2 from a3, ..., 6 from a7. The gaps shrink by one each, so
+the results are 7 different numbers from 1 to N − 6, and every choice of 7 numbers from
+1..N − 6 comes back from exactly one such draw. So:
+
+```
+P(no two in a row) = C(N − 6, 7) / C(N, 7)
+
+P(at least two in a row) = 1 − C(46, 7) / C(52, 7) = 0.600        for 1–52
+```
+
+(62.5% for 1–49 and 61.6% for 1–50.) Most people guess far lower. Over all draws, chance
+predicts 802.5 draws with two numbers in a row; there were **802**.
+
+## 5. Gaps and the look-elsewhere effect
+
+*Used on: Stats, "Draws since last seen".*
+
+### How long a gap is likely
+
+A number is drawn with chance p = 7/N in each draw, so it is missed with chance 1 − p. Being
+missed g draws in a row has chance:
+
+```
+P(a gap of at least g draws) = (1 − p)^g        (each draw with its own N)
+```
+
+Number 18 had not been drawn for 29 draws (all in the 1–52 era):
+
+```
+(45/52)^29 = 0.0151        about 1 in 66
+```
+
+The average gap between appearances is (1 − p) / p = 45/7 ≈ **6.4 draws** in 1–52: the gold
+line on the chart.
+
+### Looking in many places
+
+1 in 66 sounds rare. But the page does not look at one number chosen in advance: it looks
+at all 52 and shows the longest gap. The chance that **at least one** of 52 numbers has a
+gap that unlikely is about:
+
+```
+1 − (1 − 0.0151)^52 ≈ 0.55
+```
+
+So a gap like 18's turns up more often than not. This is the **look-elsewhere effect**: the
+more things you check, the more surely one of them looks unusual. It is why the page shows
+both numbers. (The 52 numbers are not quite independent, since each draw takes exactly 7,
+so the page says "about".)
+
+### "Due" numbers
+
+A long gap does not make a number more likely next time. The chance is 7/52 in every draw,
+whatever happened before: the balls have no memory. The gap chance answers "how unusual
+was the past?", never "what comes next?" (see section 8).
+
+## 6. Pairs
+
+*Used on: Stats, "Pairs".*
+
+### How often should a pair come up?
+
+A draw of 7 numbers contains C(7, 2) = 21 pairs, out of C(N, 2) possible pairs. Each pair
+is equally likely, so a given pair, say 7 and 18, is in a draw with chance:
+
+```
+21 / C(N, 2)        1–49: 1 in 56     1–50: 1 in 58.3     1–52: 1 in 63.1
+```
+
+Over all 1,297 draws, a pair of two numbers up to 49 is expected about **22.5** times. A pair
+with 51 or 52 has only had 72 draws, so it is expected about **1.1** times: one draw more or
+less doubles or halves its ratio, which is why those rows of the heatmap are so dark.
+
+### 1,326 pairs: some always stand out
+
+For one pair, the count has a standard deviation of about √(22.5 × (1 − 0.017)) ≈ 4.7, so
+counts from about 13 to 32 are normal. But there are 1,176 pairs of numbers up to 49, and
+about 2% of them land above 32 by luck alone: chance predicts about 25 such pairs. There
+were **26**.
+
+The top pair, 7 and 18, came up **42** times. For one pair chosen in advance that would be
+very rare (about 1 in 7,600). Across 1,176 pairs, chance gives at least one a count of 42
+or more about 1 time in 7. A little lucky, nothing more: it is the same look-elsewhere
+effect as with gaps, and it says nothing about the next draw.
