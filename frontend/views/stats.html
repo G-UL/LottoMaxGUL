@@ -461,5 +461,63 @@
 				</tbody>
 			</table>
 		</div>
+
+		<details class="explain"
+				 ng-if="stats.pairs.explain">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				For every pair of numbers, how many draws had both of them among the 7 main
+				numbers, next to what chance predicts.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				7 numbers make 7 × 6 ÷ 2 = 21 pairs. A draw from 1–52 has C(52, 2) = 1,326
+				possible pairs, so a given pair is in a draw with chance 21 ÷ 1,326, about
+				1 in 63 (1 in 56 for 1–49, 1 in 58 for 1–50). Adding that chance over the
+				draws where both numbers could be drawn gives the expected count.
+			</p>
+
+			<p>
+				The top pair, {{stats.pairs.explain.top.first}} and
+				{{stats.pairs.explain.top.second}}, could be drawn together in
+				{{stats.pairs.explain.top.opportunities | number}} draws, so chance predicts
+				<strong>{{stats.pairs.explain.top.expected | number:1}}</strong>. It came up
+				<strong>{{stats.pairs.explain.top.count | number}}</strong> times: a ratio of
+				{{stats.pairs.explain.top.count | number}} ÷
+				{{stats.pairs.explain.top.expected | number:1}} =
+				{{stats.pairs.explain.top.ratio | number:2}}.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p>
+				For that pair, chance alone stays below about
+				{{stats.pairs.explain.high | number:0}} times nearly always (the expected count
+				plus two standard deviations). But there are
+				{{stats.result.pairs.length | number}} pairs, and a few percent of them go
+				past their own limit by luck: chance predicts about
+				<strong>{{stats.pairs.explain.expectedAbove}}</strong> such pairs here, and
+				there are <strong>{{stats.pairs.explain.above}}</strong>. The pairs at the top of the
+				list are simply the luckiest ones, the look-elsewhere effect again.
+			</p>
+
+			<p>
+				Two numbers drawn together often in the past are not more likely to come up
+				together next time: every pair keeps the same chance in every draw.
+			</p>
+
+			<p>
+				<a ng-href="{{stats.probabilityUrl}}#6-pairs"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: pairs
+				</a>
+			</p>
+		</details>
 	</section>
 </div>

@@ -429,6 +429,73 @@
 		}
 
 
+		/*
+		 * Chance that a count with `draws` tries and chance p each goes past limit:
+		 * the binomial distribution, added up term by term. pmf(k + 1) comes from pmf(k),
+		 * so no big factorials are needed.
+		 */
+		function
+		chanceAbove(draws,
+					chance,
+					limit)
+		{
+			var pmf = Math.pow(1 - chance,
+							   draws);
+			var total = 0;
+			for (var k = 0; k <= draws; k++)
+			{
+				if (limit < k)
+				{
+					total += pmf;
+				}
+
+				pmf = pmf * (draws - k) / (k + 1) * chance / (1 - chance);
+			}
+
+			return total;
+		}
+
+
+		/*
+		 * Live numbers for the pairs "How is this calculated?" panel:
+		 * - top: the pair drawn together most often (the API sends it first)
+		 * - high: the limit that pair's count stays below nearly always by chance alone,
+		 *   its expected count + 2 × √(opportunities × p × (1 − p)), p = expected /
+		 *   opportunities
+		 * - above: how many pairs went past their own such limit, and expectedAbove: how
+		 *   many chance alone puts past it (exact binomial chances, added over the pairs;
+		 *   pair counts are small whole numbers, so this is more than a bell curve's 2.3%)
+		 */
+		function
+		pairsExplanation(data)
+		{
+			var above = 0;
+			var expectedAbove = 0;
+			data.pairs.forEach(
+				function (pair)
+				{
+					var chance = pair.expected / pair.opportunities;
+					var limit = pair.expected + 2 * Math.sqrt(pair.opportunities * chance * (1 - chance));
+					if (limit < pair.count)
+					{
+						above += 1;
+					}
+
+					expectedAbove += chanceAbove(pair.opportunities,
+												 chance,
+												 limit);
+				}
+			);
+			var top = data.pairs[0];
+			var topChance = top.expected / top.opportunities;
+
+			return {above: above,
+					expectedAbove: Math.round(expectedAbove),
+					high: top.expected + 2 * Math.sqrt(top.opportunities * topChance * (1 - topChance)),
+					top: top};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -541,6 +608,9 @@
 							// The API sends the pairs most often together first.
 							vm.pairs.top = data.pairs.slice(0,
 															TOP_PAIRS);
+							vm.pairs.explain = data.pairs.length ?
+											   pairsExplanation(data) :
+											   null;
 						}
 
 						if (vm.section === "shape")
