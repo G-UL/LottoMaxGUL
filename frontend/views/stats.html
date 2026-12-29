@@ -263,10 +263,12 @@
 				 ng-style="::{'grid-template-columns': '1.5rem repeat(' + stats.pairs.numbers.length + ', 1fr)'}"
 				 role="img">
 				<span></span>
+
 				<span class="heatmap-label"
 					  ng-repeat="number in ::stats.pairs.numbers">
 					{{::number}}
 				</span>
+
 				<div class="heatmap-row"
 					 ng-repeat="row in ::stats.pairs.rows">
 					<span class="heatmap-label">
@@ -283,7 +285,9 @@
 
 			<div class="heatmap-legend">
 				<span>0.5× or less</span>
+
 				<span class="heatmap-scale"></span>
+
 				<span>2× or more</span>
 			</div>
 
