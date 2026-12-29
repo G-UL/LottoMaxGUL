@@ -10,6 +10,7 @@ from apps.draws.tests.factories import (BONUS,
 FREQUENCY_URL = "/api/lotto-max/stats/frequency/"
 GAPS_URL = "/api/lotto-max/stats/gaps/"
 ODDS_URL = "/api/lotto-max/stats/odds/"
+PAIRS_URL = "/api/lotto-max/stats/pairs/"
 SUMMARY_URL = "/api/lotto-max/stats/summary/"
 BAD_QUERIES = ["?era=51",
                "?last=0",
@@ -245,7 +246,9 @@ class GapsApiTests(TestCase):
     def test_era_filter(self):
 
         body = self.get("?era=50")
-        self.assertEqual((body["draws"], body["newest"], len(body["numbers"])),
+        self.assertEqual((body["draws"],
+                          body["newest"],
+                          len(body["numbers"])),
                          (1,
                           "2019-05-14",
                           50))
@@ -271,7 +274,9 @@ class GapsApiTests(TestCase):
 
         LottoMaxDraw.objects.all().delete()
         body = self.get()
-        self.assertEqual((body["draws"], body["newest"], body["numbers"]),
+        self.assertEqual((body["draws"],
+                          body["newest"],
+                          body["numbers"]),
                          (0,
                           None,
                           []))
@@ -381,3 +386,118 @@ class SummaryApiTests(TestCase):
                           {"average": None,
                            "expected_average": None,
                            "buckets": []}))
+
+
+class PairsApiTests(TestCase):
+
+    def setUp(self):
+
+        # 1-6 and 49 three times (see factories.MAIN); 10-15 and 51 once, in the 1-52 era.
+        make_draw("2009-09-25")
+        make_draw("2019-05-14")
+        make_draw("2026-04-14")
+        make_draw("2026-04-17",
+                  main=[10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        51])
+
+
+    def get(self,
+            query=""):
+        """GET the pair stats and return the JSON body."""
+
+        response = self.client.get(PAIRS_URL + query)
+        self.assertEqual(response.status_code,
+                         200,
+                         response.content)
+
+        return response.json()
+
+
+    def test_all_pairs(self):
+
+        body = self.get()
+        self.assertEqual({key: body[key] for key in ("era",
+                                                     "last",
+                                                     "top",
+                                                     "draws")},
+                         {"era": None,
+                          "last": None,
+                          "top": None,
+                          "draws": 4})
+        self.assertEqual(len(body["pairs"]),
+                         1326)
+
+
+    def test_most_often_together_first(self):
+
+        rows = self.get("?top=22")["pairs"]
+        # The 21 pairs of 1-6 and 49 came up 3 times; then the pairs that came up once.
+        self.assertEqual([row["count"] for row in rows],
+                         [3] * 21 + [1])
+        self.assertEqual((rows[0]["first"], rows[0]["second"]),
+                         (1,
+                          2))
+
+
+    def test_ties_go_to_the_higher_ratio(self):
+
+        # Both came up once: 10-51 in 2 possible draws (1-52 era only), 10-11 in all 4.
+        # Fewer chances means a lower expected count, so 10-51 has the higher ratio.
+        order = [(row["first"], row["second"]) for row in self.get()["pairs"]]
+        self.assertLess(order.index((10, 51)),
+                        order.index((10, 11)))
+
+
+    def test_era_and_last(self):
+
+        body = self.get("?era=52&last=1&top=1")
+        self.assertEqual((body["era"],
+                          body["last"],
+                          body["top"],
+                          body["draws"]),
+                         (52,
+                          1,
+                          1,
+                          1))
+        self.assertEqual(body["pairs"][0],
+                         {"first": 10,
+                          "second": 11,
+                          "count": 1,
+                          "opportunities": 1,
+                          "expected": round(21 / 1326,
+                                            4),
+                          "ratio": round(1326 / 21,
+                                         4)})
+
+
+    def test_bad_parameters(self):
+
+        for query in ("?era=51",
+                      "?last=0",
+                      "?top=0",
+                      "?top=all"):
+            with self.subTest(query=query):
+                self.assertEqual(self.client.get(PAIRS_URL + query).status_code,
+                                 400)
+
+
+    def test_few_queries(self):
+
+        # draws + prefetched numbers, however many draws there are.
+        with self.assertNumQueries(2):
+            self.get()
+
+
+    def test_no_draws(self):
+
+        LottoMaxDraw.objects.all().delete()
+        body = self.get()
+        self.assertEqual((body["draws"],
+                          body["pairs"]),
+                         (0,
+                          []))

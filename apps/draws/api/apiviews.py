@@ -21,6 +21,7 @@ from apps.draws.stats import (LINE_SIZE,
                               gaps,
                               low_numbers,
                               odds,
+                              pairs,
                               summary)
 
 
@@ -360,3 +361,47 @@ class SummaryView(APIView):
                          "odd": [rounded(row) for row in result["odd"]],
                          "low": [rounded(row) for row in result["low"]],
                          "consecutive": rounded(result["consecutive"])})
+
+
+class PairsView(APIView):
+    """GET /api/lotto-max/stats/pairs/?era=&last=&top=
+
+    How often each pair of numbers was drawn together, next to what chance predicts
+    (see stats.pairs). Most often together first; ties go to the higher ratio. top keeps
+    only the first N pairs; without it, all pairs are returned (1,326 for 1-52).
+    """
+
+
+    def get(self,
+            request):
+
+        params = request.query_params
+        era = (parse_era(params["era"]) if ("era" in params) else None)
+        last = (parse_positive_int("last",
+                                   params["last"]) if ("last" in params) else None)
+        top = (parse_positive_int("top",
+                                  params["top"]) if ("top" in params) else None)
+        draws = LottoMaxDraw.objects.prefetch_related("numbers")
+        if (era):
+            draws = draws.filter(era=era)
+
+        if (last):
+            draws = draws[:last]
+
+        data = [(draw.era,
+                 counted_numbers(draw,
+                                 include_bonus=False))
+                for draw in draws]
+        rows = sorted(pairs(data),
+                      key=lambda row: (-row["count"],
+                                       -row["ratio"],
+                                       row["first"],
+                                       row["second"]))
+        if (top):
+            rows = rows[:top]
+
+        return Response({"era": era,
+                         "last": last,
+                         "top": top,
+                         "draws": len(data),
+                         "pairs": [rounded(row) for row in rows]})

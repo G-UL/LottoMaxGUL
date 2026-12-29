@@ -9,6 +9,7 @@ from apps.draws.api.apiviews import (CheckView,
                                      GapsView,
                                      LatestDrawView,
                                      OddsView,
+                                     PairsView,
                                      SummaryView)
 
 
@@ -31,6 +32,9 @@ urlpatterns = [
     path("stats/odds/",
          OddsView.as_view(),
          name="stats-odds"),
+    path("stats/pairs/",
+         PairsView.as_view(),
+         name="stats-pairs"),
     path("stats/summary/",
          SummaryView.as_view(),
          name="stats-summary"),
