@@ -41,6 +41,11 @@
 					 controllerAs: "check",
 					 templateUrl: STATIC_URL + "views/check.html"}
 				).when(
+					"/companions",
+					{controller: "CompanionsController",
+					 controllerAs: "companions",
+					 templateUrl: STATIC_URL + "views/companions.html"}
+				).when(
 					"/draws",
 					{controller: "DrawsController",
 					 controllerAs: "draws",

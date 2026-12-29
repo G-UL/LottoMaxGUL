@@ -1,0 +1,113 @@
+<h1>Companion numbers</h1>
+
+<div aria-live="polite"
+	 class="alert">
+	<p ng-if="companions.result &&
+			  !companions.result.sample">
+		<strong>
+			⚠ These numbers were never drawn together, so there is nothing to compare.
+		</strong>
+	</p>
+
+	<p ng-if="companions.isSmallSample() &&
+			  companions.result.sample">
+		<strong>
+			⚠ Based on only {{companions.result.sample}}
+			{{companions.result.sample === 1 ? "draw" : "draws"}}: this is noise, not a pattern.
+		</strong>
+	</p>
+
+	<p ng-if="companions.result &&
+			  !companions.isSmallSample()">
+		<strong>
+			⚠ Based on {{companions.result.sample | number}} draws.
+		</strong>
+	</p>
+
+	<p ng-if="!companions.result">
+		<strong>
+			⚠ The more numbers you pick, the fewer draws had them all, and the more the
+			result is noise.
+		</strong>
+	</p>
+
+	<p>
+		Draws are independent. Past frequency does not predict future results.
+	</p>
+</div>
+
+<p class="muted">
+	Pick 1 to {{companions.maxPicks}} numbers. For every other number, see how often it was
+	drawn in the draws that had all of yours, next to what chance predicts.
+</p>
+
+<form class="filters"
+	  name="filterForm">
+	<label>
+		Era
+		<select ng-change="companions.apply()"
+				ng-model="companions.filters.era"
+				ng-options="era.value as era.label for era in companions.eras">
+		</select>
+	</label>
+
+	<label class="checkbox">
+		<input ng-change="companions.apply()"
+			   ng-model="companions.filters.includeBonus"
+			   type="checkbox" />
+		Include bonus number
+	</label>
+</form>
+
+<div aria-label="Numbers 1 to 52"
+	 class="picker"
+	 role="group">
+	<button aria-pressed="{{companions.isPicked(number)}}"
+			class="ball
+				   pick"
+			ng-class="{picked: companions.isPicked(number)}"
+			ng-click="companions.toggle(number)"
+			ng-disabled="!companions.isAvailable(number) ||
+						 !companions.isPicked(number) &&
+						 companions.isFull()"
+			ng-repeat="number in companions.numbers"
+			type="button">
+		{{number}}
+	</button>
+</div>
+
+<div class="chart-controls">
+	<span>
+		Picked {{companions.picked.length}} of up to {{companions.maxPicks}}:
+		<strong ng-bind="companions.picked.join(', ') ||
+						 'none yet'">
+		</strong>
+	</span>
+
+	<button ng-click="companions.clear()"
+			ng-disabled="!companions.picked.length"
+			type="button">
+		Clear
+	</button>
+</div>
+
+<div>
+	<p class="warning"
+	   ng-bind="companions.error"
+	   ng-if="companions.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="companions.loading"
+	   role="status">
+		Loading companions…
+	</p>
+</div>
+
+<div ng-if="companions.result">
+	<p>
+		{{companions.pickedText()}} drawn in
+		<strong>{{companions.result.sample | number}}</strong> of
+		{{companions.result.draws | number}} draws.
+	</p>
+</div>

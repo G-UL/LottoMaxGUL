@@ -31,6 +31,8 @@ this file: the screens live in frontend/views/ and are served as static files.
 				   ng-class="{current: nav.isActive('/frequency')}">Frequency</a>
 				<a href="#!/stats"
 				   ng-class="{current: nav.isActive('/stats')}">Stats</a>
+				<a href="#!/companions"
+				   ng-class="{current: nav.isActive('/companions')}">Companions</a>
 				<a href="#!/odds"
 				   ng-class="{current: nav.isActive('/odds')}">Odds</a>
 				<a href="#!/check"
@@ -65,6 +67,7 @@ this file: the screens live in frontend/views/ and are served as static files.
 		<script src="{% static 'app.js' %}"></script>
 		<script src="{% static 'services/api.js' %}"></script>
 		<script src="{% static 'controllers/check.js' %}"></script>
+		<script src="{% static 'controllers/companions.js' %}"></script>
 		<script src="{% static 'controllers/draws.js' %}"></script>
 		<script src="{% static 'controllers/frequency.js' %}"></script>
 		<script src="{% static 'controllers/home.js' %}"></script>

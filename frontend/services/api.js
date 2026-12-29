@@ -110,6 +110,17 @@
 										{numbers: numbers});
 						},
 						/*
+						 * Numbers drawn with all the picked ones: {numbers, era,
+						 * include_bonus, draws, sample, small_sample_below, companions:
+						 * [{number, count, draws, rate, expected, expected_rate, ratio}]}.
+						 * params: numbers ("7,18"), era, include_bonus.
+						 */
+						companions: function (params)
+						{
+							return get("stats/companions/",
+									   params);
+						},
+						/*
 						 * One page of draws, newest first: {count, next, previous, results}.
 						 * params: era, from, to (YYYY-MM-DD), page.
 						 */
