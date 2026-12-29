@@ -262,7 +262,7 @@
 							{
 								if (id !== requestId)
 								{
-									return;
+									return ;
 								}
 
 								show(data);
@@ -272,7 +272,7 @@
 							{
 								if (id !== requestId)
 								{
-									return;
+									return ;
 								}
 
 								vm.error = message;

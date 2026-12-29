@@ -117,7 +117,7 @@
 						var id;
 						if (!vm.isFull())
 						{
-							return;
+							return ;
 						}
 
 						id = ++requestId;
@@ -131,7 +131,7 @@
 							{
 								if (id !== requestId)
 								{
-									return;
+									return ;
 								}
 
 								vm.result = data;
@@ -141,7 +141,7 @@
 							{
 								if (id !== requestId)
 								{
-									return;
+									return ;
 								}
 
 								vm.error = message;

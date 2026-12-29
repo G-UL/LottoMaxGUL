@@ -113,7 +113,7 @@
 							{
 								if (id !== requestId)
 								{
-									return;
+									return ;
 								}
 
 								vm.count = data.count;
@@ -127,7 +127,7 @@
 							{
 								if (id !== requestId)
 								{
-									return;
+									return ;
 								}
 
 								vm.count = 0;
@@ -195,7 +195,7 @@
 							n === vm.page ||
 							vm.loading)
 						{
-							return;
+							return ;
 						}
 
 						vm.jumpTo = null;
