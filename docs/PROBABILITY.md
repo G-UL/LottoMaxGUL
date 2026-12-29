@@ -14,8 +14,8 @@ predicts the next draw (see section 8).
 4. [Shape of draws](#4-shape-of-draws)
 5. [Gaps and the look-elsewhere effect](#5-gaps-and-the-look-elsewhere-effect)
 6. [Pairs](#6-pairs)
-7. Companions and small samples (coming next)
-8. Why none of this predicts the next draw (coming next)
+7. [Companions and small samples](#7-companions-and-small-samples)
+8. [Why none of this predicts the next draw](#8-why-none-of-this-predicts-the-next-draw)
 
 The three number ranges (eras) of Lotto Max:
 
@@ -363,3 +363,95 @@ The top pair, 7 and 18, came up **42** times. For one pair chosen in advance tha
 very rare (about 1 in 7,600). Across 1,176 pairs, chance gives at least one a count of 42
 or more about 1 time in 7. A little lucky, nothing more: it is the same look-elsewhere
 effect as with gaps, and it says nothing about the next draw.
+
+## 7. Companions and small samples
+
+*Used on: Companions.*
+
+### A conditional chance
+
+The Companions page asks: **in the draws that had your numbers**, how often was each other
+number drawn too? That is a *conditional* chance: the chance of one thing given that
+another has happened.
+
+Say you pick k numbers, and a draw from 1..N has all of them. That draw still has 7 − k
+other numbers, and those are spread evenly over the N − k numbers left. So every other
+number is in it with chance:
+
+```
+(7 − k) / (N − k)        (8 − k) / (N − k) when the bonus is counted
+```
+
+| Picked | 1–52 |
+|---|---|
+| 1 number | 6/51 = 11.8% |
+| 2 numbers | 5/50 = 10.0% |
+| 3 numbers | 4/49 = 8.2% |
+
+Over mixed eras, each draw in the sample adds the chance of its own range, as everywhere
+else on the site. For 7 alone that gives 12.3%: number 18 was with 7 in 42 of 206 draws
+(20.4%), against 25.4 draws predicted.
+
+The tests check the formula by listing every draw of 4 from 1–10 that has both 1 and 2:
+each other number is in exactly 2 of every 8 of them, as (4 − 2) / (10 − 2) says.
+
+### The sample shrinks fast
+
+Only the draws that had **all** your numbers count. A given set of k numbers is in a draw
+with chance C(7, k) / C(N, k), so over all 1,297 draws you can expect about:
+
+| Picked | Draws in the sample |
+|---|---|
+| 1 number | about 183 |
+| 2 numbers | about 22 |
+| 3 numbers | about 2.4 |
+| 4 numbers | about 0.2 |
+
+With 4 or more numbers, most choices were never drawn together at all.
+
+### How far from the line is normal?
+
+A rate measured over n draws, for a number with chance p, has a standard deviation of about
+√(p × (1 − p) / n). About 95% of the time a rate lands within two of those:
+
+```
+normal range = p ± 2 × √(p × (1 − p) / n)
+```
+
+For 7 alone (n = 206, p = 12.3%) that is about **7.7% to 16.9%**. Number 18's 20.4% is
+outside it; with 51 other numbers, chance puts two or three outside it anyway (about 1 in
+20 each).
+
+With a tiny sample this range stops making sense, and it is easier to look at what can
+happen at all. 7, 18 and 30 were drawn together in only **5** draws, so every bar is 0%,
+20%, 40%, 60%, 80% or 100%. Number 45 was in 3 of those 5: 60%, against 8.7% predicted. For
+one number chosen in advance that is rare (about 1 in 176), but across 49 numbers, chance
+gives at least one of them 3 of 5 or more about **1 time in 4**. That is why the page says
+"Based on only 5 draws: this is noise, not a pattern."
+
+## 8. Why none of this predicts the next draw
+
+*Used on: every page ("Draws are independent").*
+
+Every Lotto Max draw is **independent**: the machine does not know what it drew before.
+Every number has the same chance in every draw (7/52 now), and every line of 7 numbers is
+equally likely (1 in 133,784,560), whatever came before.
+
+That is why the statistics on this site only describe the past:
+
+- **"Hot" numbers** (drawn more often than predicted) are not more likely next time. With
+  52 numbers, some always run above the line by chance (section 3).
+- **"Due" numbers** (a long gap) are not more likely next time. This is the **gambler's
+  fallacy**: believing that chance "evens out" in the short run. It evens out only in the
+  ratio, over thousands of draws, and only because new draws dilute the old ones, not
+  because the balls catch up (section 5).
+- **"Lucky pairs" and "companions"** are not more likely to appear together. With 1,326
+  pairs, or 51 companions of a small sample, a few always stand out (sections 6 and 7).
+- **A "balanced" line** (3 or 4 odd numbers, a sum near the middle) is not more likely to
+  win than 1, 2, 3, 4, 5, 6, 7. Balanced *shapes* are common because so many lines have
+  them, but each single line is exactly as likely as any other (section 4).
+
+What the statistics **are** good for: seeing that the draws behave the way fair random
+draws should. Across this whole document, the counts land close to what chance predicts:
+802 draws with two numbers in a row against 802.5, 26 pairs above the normal range against
+25, an average sum 0.8 from the prediction. That is what a fair lottery looks like.
