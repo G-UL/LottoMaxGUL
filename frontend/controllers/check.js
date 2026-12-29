@@ -8,6 +8,8 @@
 		"use strict";
 		var HIGHEST = 52;
 		var LINE_SIZE = 7;
+		// The panel works through this many matches as its example (the smallest prize).
+		var EXAMPLE_MATCHES = 3;
 
 
 		/*
@@ -26,22 +28,51 @@
 		}
 
 
+		/*
+		 * Live numbers for the "How is this calculated?" panel: the EXAMPLE_MATCHES row
+		 * of the summary, its average chance per draw (expected / draws), and where its
+		 * count usually lands by chance alone: expected ± 2 × √(draws × p × (1 − p)).
+		 */
+		function
+		explanation(data)
+		{
+			var row = data.summary.filter(
+				function (summary)
+				{
+					return summary.matches === EXAMPLE_MATCHES;
+				}
+			)[0];
+			var chance = row.expected / data.draws;
+			var spread = 2 * Math.sqrt(data.draws * chance * (1 - chance));
+
+			return {chance: chance,
+					high: Math.round(row.expected + spread),
+					low: Math.max(0,
+								  Math.round(row.expected - spread)),
+					row: row};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
 			"CheckController",
 			[
 				"LottoMaxApi",
-				function (LottoMaxApi)
+				"PROBABILITY_URL",
+				function (LottoMaxApi,
+						  PROBABILITY_URL)
 				{
 					var vm = this;
 					// Only the newest request may update the page (fast clicks).
 					var requestId = 0;
 					vm.error = null;
+					vm.explain = null;
 					vm.lineSize = LINE_SIZE;
 					vm.loading = false;
 					vm.numbers = allNumbers();
 					vm.picked = [];
+					vm.probabilityUrl = PROBABILITY_URL;
 					vm.result = null;
 
 
@@ -135,6 +166,9 @@
 								}
 
 								vm.result = data;
+								vm.explain = data.draws ?
+											 explanation(data) :
+											 null;
 							},
 							function
 							errorCallback(message)

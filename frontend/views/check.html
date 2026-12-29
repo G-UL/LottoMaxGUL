@@ -97,6 +97,56 @@
 		</tbody>
 	</table>
 
+	<details class="explain"
+			 ng-if="check.explain">
+		<summary>How is this calculated?</summary>
+
+		<h3>What it shows</h3>
+
+		<p>
+			How many past draws matched 0 to 7 of your numbers, and how many chance alone
+			predicts. "Of those, bonus matched" counts the draws whose bonus number was also
+			on your line.
+		</p>
+
+		<h3>How it is calculated</h3>
+
+		<p>
+			Take {{check.explain.row.matches}} matches. In one draw from 1–N, the chance of
+			exactly {{check.explain.row.matches}} matches is C(7, 3) × C(N − 7, 4) ÷ C(N, 7):
+			3.90% in 1–52, and a little more in the older 1–49 and 1–50 ranges, which had
+			fewer numbers (see the Odds page). Adding each draw's chance over all
+			{{check.result.draws | number}} draws gives
+			<strong>{{check.explain.row.expected | number:1}}</strong> draws, an average of
+			{{check.explain.chance * 100 | number:2}}% per draw. Your line matched
+			{{check.explain.row.matches}} in
+			<strong>{{check.explain.row.draws | number}}</strong>.
+		</p>
+
+		<h3>How to read it</h3>
+
+		<p>
+			Even for a line with nothing special about it, the counts wobble. For
+			{{check.explain.row.matches}} matches, anywhere between about
+			{{check.explain.low | number}} and {{check.explain.high | number}} draws is
+			normal: that is chance plus or minus two standard deviations.
+		</p>
+
+		<p>
+			The "Expected by chance" column is the same for every line: chance does not care
+			which numbers you pick. A line that did better or worse than expected in the past
+			is not more or less likely to win in the next draw.
+		</p>
+
+		<p>
+			<a ng-href="{{check.probabilityUrl}}#2-the-chance-of-matching-k-numbers"
+			   rel="noopener"
+			   target="_blank">
+				Learn more: the chance of matching k numbers
+			</a>
+		</p>
+	</details>
+
 	<h2>Draws with 3 or more matches</h2>
 
 	<p class="muted"
