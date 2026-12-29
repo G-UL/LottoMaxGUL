@@ -11,6 +11,8 @@
 	{
 		"use strict";
 		// What each section can be filtered by (matches the API parameters).
+		// The pairs table lists this many pairs, most often together first.
+		var TOP_PAIRS = 20;
 		var USES_BONUS = {gaps: true,
 						  pairs: false,
 						  shape: false};
@@ -396,6 +398,8 @@
 					vm.hovered = null;
 					vm.loading = false;
 					vm.pairs = null;
+					// The view switch in Pairs: "heatmap" or "table" (most often together).
+					vm.pairsView = "heatmap";
 					vm.result = null;
 					vm.shape = null;
 					// The chart switch in Shape of draws: "sum", "odd" or "low".
@@ -478,6 +482,9 @@
 						{
 							vm.hovered = null;
 							vm.pairs = heatmap(data.pairs);
+							// The API sends the pairs most often together first.
+							vm.pairs.top = data.pairs.slice(0,
+															TOP_PAIRS);
 						}
 
 						if (vm.section === "shape")
