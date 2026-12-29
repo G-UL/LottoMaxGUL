@@ -55,9 +55,62 @@
 		</tfoot>
 	</table>
 
-	<p class="muted">
-		Formula for k matches from N numbers: C(7, k) × C(N − 7, 7 − k) ÷ C(N, 7), where C(n, r)
-		is the number of ways to choose r items from n. Every line has the same odds, whichever
-		numbers it uses.
-	</p>
+	<details class="explain"
+			 ng-if="odds.explain">
+		<summary>How is this calculated?</summary>
+
+		<h3>What it shows</h3>
+
+		<p>
+			The chance that one line of 7 numbers matches exactly 0, 1, … 7 of the 7 main
+			numbers drawn, in each number range Lotto Max has used.
+		</p>
+
+		<h3>How it is calculated</h3>
+
+		<p>
+			A 1–{{odds.explain.pool}} draw is one of
+			<strong>{{odds.explain.combinations | number}}</strong> possible sets of 7
+			numbers, written C({{odds.explain.pool}}, 7), and every set is equally likely.
+		</p>
+
+		<p>
+			Take {{odds.explain.matches}} matches. Such a draw takes
+			{{odds.explain.matches}} of your 7 numbers (C(7, {{odds.explain.matches}}) =
+			{{odds.explain.fromYours | number}} ways) and its other
+			{{odds.explain.rest}} from the {{odds.explain.unpicked}} numbers you did not pick
+			(C({{odds.explain.unpicked}}, {{odds.explain.rest}}) =
+			{{odds.explain.fromRest | number}} ways). That makes
+			{{odds.explain.fromYours | number}} × {{odds.explain.fromRest | number}} =
+			{{odds.explain.ways | number}} draws, and
+			{{odds.explain.ways | number}} ÷ {{odds.explain.combinations | number}} =
+			<strong>{{odds.explain.percent}}</strong>, about {{odds.explain.oneIn}}.
+		</p>
+
+		<p>
+			In general, for k matches from N numbers: C(7, k) × C(N − 7, 7 − k) ÷ C(N, 7).
+		</p>
+
+		<h3>How to read it</h3>
+
+		<p>
+			Every line has the same odds, whichever numbers it uses: 1, 2, 3, 4, 5, 6, 7 is
+			exactly as likely as any other line. Matching 1 number is the most common
+			result, and matching none is more likely than matching 2.
+		</p>
+
+		<p>
+			Each extra number in the range adds many more possible lines: going from 1–50
+			to 1–52 made the jackpot {{odds.rows[0].change}} (the last column). Past draws do not change these
+			odds; they are the same in every draw.
+		</p>
+
+		<p>
+			<a ng-href="{{odds.probabilityUrl}}#2-the-chance-of-matching-k-numbers"
+			   rel="noopener"
+			   target="_blank">
+				Learn more: the chance of matching k numbers
+			</a>
+		</p>
+	</details>
 </div>

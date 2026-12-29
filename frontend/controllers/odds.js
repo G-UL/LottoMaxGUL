@@ -10,6 +10,9 @@
 		var POOLS = [49,
 					 50,
 					 52];
+		// The panel works through this many matches as its example (the smallest prize).
+		var EXAMPLE_MATCHES = 3;
+		var LINE_SIZE = 7;
 
 
 		/*
@@ -67,6 +70,53 @@
 		}
 
 
+		/*
+		 * C(n, k): the number of ways to choose k items from n, ignoring order.
+		 * Exact for the small values the panel needs.
+		 */
+		function
+		comb(n,
+			 k)
+		{
+			var result = 1;
+			for (var i = 1; i <= k; i++)
+			{
+				result = result * (n - k + i) / i;
+			}
+
+			return Math.round(result);
+		}
+
+
+		/*
+		 * Live numbers for the "How is this calculated?" panel: EXAMPLE_MATCHES of 7 in
+		 * the newest range, worked through from the API's answer for that pool.
+		 */
+		function
+		explanation(result)
+		{
+			var row = result.odds.filter(
+				function (odds)
+				{
+					return odds.matches === EXAMPLE_MATCHES;
+				}
+			)[0];
+
+			return {combinations: result.combinations,
+					fromYours: comb(LINE_SIZE,
+									EXAMPLE_MATCHES),
+					fromRest: comb(result.pool - LINE_SIZE,
+								   LINE_SIZE - EXAMPLE_MATCHES),
+					matches: EXAMPLE_MATCHES,
+					oneIn: oneIn(row.one_in),
+					percent: percent(row.probability),
+					pool: result.pool,
+					rest: LINE_SIZE - EXAMPLE_MATCHES,
+					unpicked: result.pool - LINE_SIZE,
+					ways: row.ways};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -74,13 +124,17 @@
 			[
 				"$q",
 				"LottoMaxApi",
+				"PROBABILITY_URL",
 				function ($q,
-						  LottoMaxApi)
+						  LottoMaxApi,
+						  PROBABILITY_URL)
 				{
 					var vm = this;
 					vm.error = null;
+					vm.explain = null;
 					vm.loading = true;
 					vm.pools = [];
+					vm.probabilityUrl = PROBABILITY_URL;
 					vm.rows = [];
 
 
@@ -134,6 +188,7 @@
 								}
 							);
 							vm.rows = buildRows(results);
+							vm.explain = explanation(results[POOLS.indexOf(52)]);
 						},
 						function
 						errorCallback(message)
