@@ -21,6 +21,13 @@
 		var ACCENT = "#2F5D8A";
 		var ACCENT_HOVER = "#24486B";
 		var EXPECTED = "#B7791F";
+		// Heatmap colours as RGB: blue below 1.0, gold above (same as ACCENT, EXPECTED).
+		var BELOW_RGB = [47,
+						 93,
+						 138];
+		var ABOVE_RGB = [183,
+						 121,
+						 31];
 
 
 		/*
@@ -251,6 +258,87 @@
 
 
 		/*
+		 * Heatmap colour for a ratio: white at 1.0, full blue at 0.5 or less, full gold
+		 * at 2.0 or more. Uses log2, so 0.5 and 2.0 are equally far from 1.0.
+		 */
+		function
+		ratioColour(ratio)
+		{
+			var strength = Math.max(-1,
+									Math.min(1,
+											 Math.log2(ratio)));
+			var base = (strength < 0) ?
+					   BELOW_RGB :
+					   ABOVE_RGB;
+			var amount = Math.abs(strength);
+
+			return "rgb(" + base.map(
+				function (value)
+				{
+					return Math.round(255 + (value - 255) * amount);
+				}
+			).join(",") + ")";
+		}
+
+
+		/*
+		 * The heatmap: one row per number, one square per other number. A pair shows
+		 * twice (7 & 18 in row 7 and in row 18), so any number can be read across.
+		 * pairs: the API rows (any order). Returns {byKey, numbers, rows}, where a
+		 * square's key is "first-second" (null on the diagonal).
+		 */
+		function
+		heatmap(pairs)
+		{
+			var byKey = {};
+			var highest = 0;
+			var numbers = [];
+			var number;
+			pairs.forEach(
+				function (pair)
+				{
+					byKey[pair.first + "-" + pair.second] = pair;
+					highest = Math.max(highest,
+									   pair.second);
+				}
+			);
+			for (number = 1; number <= highest; number++)
+			{
+				numbers.push(number);
+			}
+
+			return {
+				byKey: byKey,
+				numbers: numbers,
+				rows: numbers.map(
+					function (row)
+					{
+						return {
+							cells: numbers.map(
+								function (column)
+								{
+									var key = Math.min(row,
+													   column) + "-" + Math.max(row,
+																				column);
+									if (row === column)
+									{
+										return {colour: "",
+												key: null};
+									}
+
+									return {colour: ratioColour(byKey[key].ratio),
+											key: key};
+								}
+							),
+							number: row
+						};
+					}
+				)
+			};
+		}
+
+
+		/*
 		 * The number with the least likely current gap, and how often chance alone
 		 * gives at least one of the numbers a gap that unlikely:
 		 * about 1 - (1 - chance)^count (treating the numbers as independent).
@@ -305,7 +393,9 @@
 								  includeBonus: false,
 								  last: null};
 					vm.gaps = null;
+					vm.hovered = null;
 					vm.loading = false;
+					vm.pairs = null;
 					vm.result = null;
 					vm.shape = null;
 					// The chart switch in Shape of draws: "sum", "odd" or "low".
@@ -384,6 +474,12 @@
 					{
 						vm.result = data;
 						vm.summary = describe(data);
+						if (vm.section === "pairs")
+						{
+							vm.hovered = null;
+							vm.pairs = heatmap(data.pairs);
+						}
+
 						if (vm.section === "shape")
 						{
 							vm.shape = {
@@ -485,6 +581,18 @@
 					vm.apply = function ()
 					{
 						load();
+					};
+
+
+					/*
+					 * Mouse over the heatmap (one handler for the whole grid): show the
+					 * pair under the pointer, read from the square's data-key.
+					 */
+					vm.hover = function (event)
+					{
+						var key = event.target.getAttribute("data-key");
+						vm.hovered = (key && vm.pairs.byKey[key]) ||
+									 null;
 					};
 
 

@@ -214,5 +214,56 @@
 
 	<section ng-if="stats.section === 'pairs'">
 		<h2>Pairs</h2>
+
+		<p class="muted">
+			Each square is a pair of numbers: how often they were drawn together compared
+			with chance. White: as chance predicts. Gold: more often. Blue: less often.
+			Each pair expects only about 1 in 63 draws together, so even pure chance
+			colours the grid in a patchwork.
+		</p>
+
+		<p class="heatmap-readout"
+		   ng-if="!stats.hovered">
+			Point at a square to see the pair.
+		</p>
+
+		<p class="heatmap-readout"
+		   ng-if="stats.hovered">
+			<strong>{{stats.hovered.first}} &amp; {{stats.hovered.second}}</strong>:
+			together {{stats.hovered.count}} times, chance predicts
+			{{stats.hovered.expected | number:1}} (ratio {{stats.hovered.ratio | number:2}},
+			{{stats.hovered.opportunities | number}} draws).
+		</p>
+
+		<div aria-label="Heatmap of how often each pair was drawn together"
+			 class="heatmap"
+			 ng-mouseleave="stats.hovered = null"
+			 ng-mouseover="stats.hover($event)"
+			 ng-style="::{'grid-template-columns': '1.5rem repeat(' + stats.pairs.numbers.length + ', 1fr)'}"
+			 role="img">
+			<span></span>
+			<span class="heatmap-label"
+				  ng-repeat="number in ::stats.pairs.numbers">
+				{{::number}}
+			</span>
+			<div class="heatmap-row"
+				 ng-repeat="row in ::stats.pairs.rows">
+				<span class="heatmap-label">
+					{{::row.number}}
+				</span>
+
+				<span class="heatmap-cell"
+					  data-key="{{::cell.key}}"
+					  ng-repeat="cell in ::row.cells track by $index"
+					  ng-style="::{background: cell.colour}">
+				</span>
+			</div>
+		</div>
+
+		<div class="heatmap-legend">
+			<span>0.5× or less</span>
+			<span class="heatmap-scale"></span>
+			<span>2× or more</span>
+		</div>
 	</section>
 </div>

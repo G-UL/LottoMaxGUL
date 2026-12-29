@@ -387,6 +387,74 @@ select
 
 
 /* Small helpers */
+/* Pairs heatmap: a grid of squares, one per pair (Stats page) */
+.heatmap
+{
+	display: grid;
+	font-size: 0.55rem;
+	gap: 1px;
+	max-width: 52rem;
+}
+
+
+/* Each row's squares join the grid directly (display: contents). */
+.heatmap-row
+{
+	display: contents;
+}
+
+
+.heatmap-cell
+{
+	aspect-ratio: 1;
+	background: var(--line);
+}
+
+
+.heatmap-cell:hover
+{
+	outline: 2px solid var(--text);
+}
+
+
+.heatmap-label
+{
+	align-items: center;
+	color: var(--muted);
+	display: flex;
+	justify-content: center;
+}
+
+
+.heatmap-legend
+{
+	align-items: center;
+	color: var(--muted);
+	display: flex;
+	font-size: 0.875rem;
+	gap: 0.5rem;
+	margin: 0.75rem 0;
+}
+
+
+.heatmap-readout
+{
+	min-height: 1.5rem;
+}
+
+
+.heatmap-scale
+{
+	background: linear-gradient(to right,
+								#2F5D8A,
+								#FFF,
+								#B7791F);
+	border: 1px solid var(--line);
+	height: 0.75rem;
+	width: 12rem;
+}
+
+
 .muted
 {
 	color: var(--muted);
