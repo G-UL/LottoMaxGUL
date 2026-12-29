@@ -119,6 +119,66 @@
 			A long gap does not make a number "due". In the next draw, every number has
 			the same chance: 7 in {{stats.result.numbers.length}}.
 		</p>
+
+		<details class="explain"
+				 ng-if="stats.gaps.explain &&
+						stats.gaps.longest">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				For every number: how many draws since it last came up, its longest gap ever
+				(hover a bar), and how unusual its current gap is.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				A draw from 1–{{stats.gaps.explain.highest}} picks
+				{{stats.gaps.explain.picks}} numbers, so a given number is missed with chance
+				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} =
+				{{stats.gaps.explain.missed / stats.gaps.explain.highest * 100 | number:1}}%.
+				Being missed g draws in a row has chance
+				({{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}})^g, each draw
+				using its own range.
+			</p>
+
+			<p>
+				For {{stats.gaps.longest.row.number}}, missed
+				{{stats.gaps.longest.row.draws_since}} draws in a row, that is
+				<strong>{{stats.chanceText(stats.gaps.longest.row.chance)}}</strong>. On
+				average a number comes back after
+				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.picks}} =
+				{{stats.gaps.explain.expectedGap | number:1}} draws: the gold line.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p>
+				The chart shows all {{stats.result.numbers.length}} numbers, and the longest
+				gap among them is the one that stands out. If a gap that unlikely has chance
+				c for one number, then at least one of {{stats.result.numbers.length}}
+				numbers has one with chance about 1 − (1 − c)^{{stats.result.numbers.length}}:
+				here <strong>{{(stats.gaps.longest.anyNumber * 100).toFixed(0)}}%</strong>.
+				This is the look-elsewhere effect: the more places you look, the surer you
+				are to find something unusual.
+			</p>
+
+			<p>
+				The gap chance describes the past only. The balls have no memory: a number
+				that has not come up for a long time is exactly as likely as any other in the
+				next draw.
+			</p>
+
+			<p>
+				<a ng-href="{{stats.probabilityUrl}}#5-gaps-and-the-look-elsewhere-effect"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: gaps and the look-elsewhere effect
+				</a>
+			</p>
+		</details>
 	</section>
 
 	<section ng-if="stats.section === 'shape'">

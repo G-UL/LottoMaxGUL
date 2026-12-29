@@ -376,6 +376,26 @@
 		}
 
 
+		/*
+		 * Live numbers for the gaps "How is this calculated?" panel. The newest draw's
+		 * range N comes back from the API's average gap, (N − picks) / picks.
+		 */
+		function
+		gapsExplanation(data)
+		{
+			var picks = data.include_bonus ?
+						8 :
+						7;
+			var expectedGap = data.numbers[0].expected_gap;
+			var highest = Math.round(picks * (1 + expectedGap));
+
+			return {expectedGap: expectedGap,
+					highest: highest,
+					missed: highest - picks,
+					picks: picks};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -383,8 +403,10 @@
 			[
 				"ERAS",
 				"LottoMaxApi",
+				"PROBABILITY_URL",
 				function (ERAS,
-						  LottoMaxApi)
+						  LottoMaxApi,
+						  PROBABILITY_URL)
 				{
 					var vm = this;
 					// Only the newest request may update the page (fast clicks).
@@ -400,6 +422,7 @@
 					vm.pairs = null;
 					// The view switch in Pairs: "heatmap" or "table" (most often together).
 					vm.pairsView = "heatmap";
+					vm.probabilityUrl = PROBABILITY_URL;
 					vm.result = null;
 					vm.shape = null;
 					// The chart switch in Shape of draws: "sum", "odd" or "low".
@@ -529,6 +552,9 @@
 						if (vm.section === "gaps")
 						{
 							vm.gaps = {chart: gapsChart(data.numbers),
+									   explain: data.numbers.length ?
+												gapsExplanation(data) :
+												null,
 									   longest: longestGap(data.numbers),
 									   neverSeen: data.numbers.filter(
 										   function (row)
