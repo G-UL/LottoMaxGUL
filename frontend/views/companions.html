@@ -1,0 +1,211 @@
+<h1>Companion numbers</h1>
+
+<div aria-live="polite"
+	 class="alert">
+	<p ng-if="companions.result &&
+			  !companions.result.sample">
+		<strong>
+			⚠ These numbers were never drawn together, so there is nothing to compare.
+		</strong>
+	</p>
+
+	<p ng-if="companions.isSmallSample() &&
+			  companions.result.sample">
+		<strong>
+			⚠ Based on only {{companions.result.sample}}
+			{{companions.result.sample === 1 ? "draw" : "draws"}}: this is noise, not a pattern.
+		</strong>
+	</p>
+
+	<p ng-if="companions.result &&
+			  !companions.isSmallSample()">
+		<strong>
+			⚠ Based on {{companions.result.sample | number}} draws.
+		</strong>
+	</p>
+
+	<p ng-if="!companions.result">
+		<strong>
+			⚠ The more numbers you pick, the fewer draws had them all, and the more the
+			result is noise.
+		</strong>
+	</p>
+
+	<p>
+		Draws are independent. Past frequency does not predict future results.
+	</p>
+</div>
+
+<p class="muted">
+	Pick 1 to {{companions.maxPicks}} numbers. For every other number, see how often it was
+	drawn in the draws that had all of yours, next to what chance predicts.
+</p>
+
+<form class="filters"
+	  name="filterForm">
+	<label>
+		Era
+		<select ng-change="companions.apply()"
+				ng-model="companions.filters.era"
+				ng-options="era.value as era.label for era in companions.eras">
+		</select>
+	</label>
+
+	<label class="checkbox">
+		<input ng-change="companions.apply()"
+			   ng-model="companions.filters.includeBonus"
+			   type="checkbox" />
+		Include bonus number
+	</label>
+</form>
+
+<div aria-label="Numbers 1 to 52"
+	 class="picker"
+	 role="group">
+	<button aria-pressed="{{companions.isPicked(number)}}"
+			class="ball
+				   pick"
+			ng-class="{picked: companions.isPicked(number)}"
+			ng-click="companions.toggle(number)"
+			ng-disabled="!companions.isAvailable(number) ||
+						 !companions.isPicked(number) &&
+						 companions.isFull()"
+			ng-repeat="number in companions.numbers"
+			type="button">
+		{{number}}
+	</button>
+</div>
+
+<div class="chart-controls">
+	<span>
+		Picked {{companions.picked.length}} of up to {{companions.maxPicks}}:
+		<strong ng-bind="companions.picked.join(', ') ||
+						 'none yet'">
+		</strong>
+	</span>
+
+	<button ng-click="companions.clear()"
+			ng-disabled="!companions.picked.length"
+			type="button">
+		Clear
+	</button>
+</div>
+
+<div>
+	<p class="warning"
+	   ng-bind="companions.error"
+	   ng-if="companions.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="companions.loading"
+	   role="status">
+		Loading companions…
+	</p>
+</div>
+
+<div ng-if="companions.result">
+	<p>
+		{{companions.pickedText()}} drawn in
+		<strong>{{companions.result.sample | number}}</strong> of
+		{{companions.result.draws | number}} draws.
+	</p>
+
+	<div ng-if="companions.result.sample">
+		<p class="muted">
+			Bars: how often each number was drawn in those draws. Line: what chance
+			predicts, about {{companions.chart.chance}}%
+			for every number. Your numbers have no bar.
+		</p>
+
+		<canvas class="chart
+					   chart-bar"
+				chart-data="companions.chart.data"
+				chart-dataset-override="companions.chart.datasetOverride"
+				chart-labels="companions.chart.labels"
+				chart-options="companions.chart.options"
+				chart-series="companions.chart.series">
+		</canvas>
+
+		<details class="explain">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				Of the {{companions.result.sample | number}}
+				{{companions.result.sample === 1 ? "draw" : "draws"}} that had
+				{{companions.pickedList()}}, how many also had each other number.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				Take {{companions.explain.example.number}}, the number drawn most often with
+				yours: it was in {{companions.explain.example.count}} of those
+				{{companions.explain.example.draws}} draws, which is
+				{{companions.explain.example.count}} ÷ {{companions.explain.example.draws}} =
+				<strong>{{companions.explain.example.rate * 100 | number:1}}%</strong>.
+			</p>
+
+			<p>
+				Chance: a draw that has your {{companions.explain.k}}
+				{{companions.explain.k === 1 ? "number" : "numbers"}} draws its other
+				{{companions.explain.picks - companions.explain.k}} from the
+				{{companions.explain.highest - companions.explain.k}} numbers left, so every
+				other number is in it with chance
+				({{companions.explain.picks}} − {{companions.explain.k}}) ÷
+				({{companions.explain.highest}} − {{companions.explain.k}}) =
+				{{(companions.explain.picks - companions.explain.k) / (companions.explain.highest - companions.explain.k) * 100 | number:1}}%.
+				<span ng-if="!companions.result.era">
+					Older draws used 1–49 or 1–50, so each draw adds the chance of its own
+					range.
+				</span>
+				For {{companions.explain.example.number}} that adds up to
+				{{companions.explain.example.expected | number:1}} draws
+				(<strong>{{companions.explain.example.expected_rate * 100 | number:1}}%</strong>),
+				and {{companions.explain.example.rate * 100 | number:1}}% ÷
+				{{companions.explain.example.expected_rate * 100 | number:1}}% gives a ratio
+				of {{companions.explain.example.ratio | number:2}}.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p ng-if="!companions.isSmallSample()">
+				Even when nothing but chance is at work, the bars wobble around the line.
+				With {{companions.result.sample | number}} draws, a bar anywhere between
+				about {{companions.explain.low | number:1}}% and
+				{{companions.explain.high | number:1}}% is normal. That range is the chance
+				plus or minus two standard deviations; about 1 number in 20 lands outside it
+				by luck, so with {{companions.result.companions.length}} numbers, two or three
+				bars outside it are expected too.
+			</p>
+
+			<p ng-if="companions.isSmallSample()">
+				With only {{companions.result.sample}}
+				{{companions.result.sample === 1 ? "draw" : "draws"}}, a bar can only be 0%,
+				{{100 / companions.result.sample | number:0}}%,
+				{{200 / companions.result.sample | number:0}}%… (steps of 1 ÷
+				{{companions.result.sample}}), while chance predicts about
+				{{companions.chart.chance}}%. So bars far above or below the line are what
+				chance looks like with so few draws.
+			</p>
+
+			<p>
+				<span ng-if="!companions.isSmallSample()">
+					The fewer the draws, the wider that range.
+				</span>
+				Whatever the bars show, every number has the same chance in the next draw:
+				past companions do not make a number more likely.
+			</p>
+
+			<p>
+				<a ng-href="{{companions.probabilityUrl}}#7-companions-and-small-samples"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: companions and small samples
+				</a>
+			</p>
+		</details>
+	</div>
+</div>

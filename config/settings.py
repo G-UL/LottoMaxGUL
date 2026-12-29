@@ -153,6 +153,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # https://www.django-rest-framework.org/api-guide/settings/
 
 REST_FRAMEWORK = {
+    # The API is public and read-only apart from POST check/, which stores nothing, so it
+    # needs no login. Without SessionAuthentication, DRF does not ask for a CSRF token,
+    # even when the same browser is logged in to the Django admin.
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     # Lists are paginated: ?page=2 (20 items per page).
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,

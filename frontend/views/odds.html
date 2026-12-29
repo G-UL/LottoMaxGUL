@@ -1,0 +1,116 @@
+<h1>Odds</h1>
+
+<p class="muted">
+	The chance of matching 0 to 7 numbers with one line of 7 numbers, in each number range
+	Lotto Max has used. Bonus number prizes are not included.
+</p>
+
+<div>
+	<p class="warning"
+	   ng-bind="odds.error"
+	   ng-if="odds.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="odds.loading"
+	   role="status">
+		Loading odds…
+	</p>
+</div>
+
+<div ng-if="odds.rows.length">
+	<table>
+		<thead>
+			<tr>
+				<th>Matches</th>
+
+				<th ng-repeat="pool in odds.pools">1–{{pool.pool}}</th>
+
+				<th>1–50 → 1–52</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			<tr ng-repeat="row in odds.rows">
+				<td>{{row.matches}} of 7</td>
+
+				<td ng-repeat="cell in row.cells">
+					{{cell.oneIn}}
+					<br />
+					<span class="muted">{{cell.percent}}</span>
+				</td>
+
+				<td>{{row.change}}</td>
+			</tr>
+		</tbody>
+
+		<tfoot>
+			<tr>
+				<td>Possible lines</td>
+
+				<td ng-repeat="pool in odds.pools">{{pool.combinations | number}}</td>
+
+				<td></td>
+			</tr>
+		</tfoot>
+	</table>
+
+	<details class="explain"
+			 ng-if="odds.explain">
+		<summary>How is this calculated?</summary>
+
+		<h3>What it shows</h3>
+
+		<p>
+			The chance that one line of 7 numbers matches exactly 0, 1, … 7 of the 7 main
+			numbers drawn, in each number range Lotto Max has used.
+		</p>
+
+		<h3>How it is calculated</h3>
+
+		<p>
+			A 1–{{odds.explain.pool}} draw is one of
+			<strong>{{odds.explain.combinations | number}}</strong> possible sets of 7
+			numbers, written C({{odds.explain.pool}}, 7), and every set is equally likely.
+		</p>
+
+		<p>
+			Take {{odds.explain.matches}} matches. Such a draw takes
+			{{odds.explain.matches}} of your 7 numbers (C(7, {{odds.explain.matches}}) =
+			{{odds.explain.fromYours | number}} ways) and its other
+			{{odds.explain.rest}} from the {{odds.explain.unpicked}} numbers you did not pick
+			(C({{odds.explain.unpicked}}, {{odds.explain.rest}}) =
+			{{odds.explain.fromRest | number}} ways). That makes
+			{{odds.explain.fromYours | number}} × {{odds.explain.fromRest | number}} =
+			{{odds.explain.ways | number}} draws, and
+			{{odds.explain.ways | number}} ÷ {{odds.explain.combinations | number}} =
+			<strong>{{odds.explain.percent}}</strong>, about {{odds.explain.oneIn}}.
+		</p>
+
+		<p>
+			In general, for k matches from N numbers: C(7, k) × C(N − 7, 7 − k) ÷ C(N, 7).
+		</p>
+
+		<h3>How to read it</h3>
+
+		<p>
+			Every line has the same odds, whichever numbers it uses: 1, 2, 3, 4, 5, 6, 7 is
+			exactly as likely as any other line. Matching 1 number is the most common
+			result, and matching none is more likely than matching 2.
+		</p>
+
+		<p>
+			Each extra number in the range adds many more possible lines: going from 1–50
+			to 1–52 made the jackpot {{odds.rows[0].change}} (the last column). Past draws do not change these
+			odds; they are the same in every draw.
+		</p>
+
+		<p>
+			<a ng-href="{{odds.probabilityUrl}}#2-the-chance-of-matching-k-numbers"
+			   rel="noopener"
+			   target="_blank">
+				Learn more: the chance of matching k numbers
+			</a>
+		</p>
+	</details>
+</div>

@@ -1,0 +1,195 @@
+<h1>Check my numbers</h1>
+
+<p class="warning">Draws are independent. Past frequency does not predict future results.</p>
+
+<p class="muted">
+	Pick 7 numbers to see how that line would have done in every past draw. Nothing is saved.
+	51 and 52 have only been drawn since 2026-04-14.
+</p>
+
+<div aria-label="Numbers 1 to 52"
+	 class="picker"
+	 role="group">
+	<button aria-pressed="{{check.isPicked(number)}}"
+			class="ball
+				   pick"
+			ng-class="{picked: check.isPicked(number)}"
+			ng-click="check.toggle(number)"
+			ng-disabled="!check.isPicked(number) &&
+						 check.isFull()"
+			ng-repeat="number in check.numbers"
+			type="button">
+		{{number}}
+	</button>
+</div>
+
+<div class="chart-controls">
+	<span>
+		Picked {{check.picked.length}} of {{check.lineSize}}:
+		<strong ng-bind="check.picked.join(', ') || 'none yet'"></strong>
+	</span>
+
+	<button ng-click="check.quickPick()"
+			type="button">
+		Quick pick
+	</button>
+
+	<button ng-click="check.clear()"
+			ng-disabled="!check.picked.length"
+			type="button">
+		Clear
+	</button>
+
+	<button class="primary"
+			ng-click="check.check()"
+			ng-disabled="!check.isFull() ||
+						 check.loading"
+			type="button">
+		Check
+	</button>
+</div>
+
+<div>
+	<p class="warning"
+	   ng-bind="check.error"
+	   ng-if="check.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="check.loading"
+	   role="status">
+		Checking every draw…
+	</p>
+</div>
+
+<div ng-if="check.result">
+	<h2>Results for</h2>
+
+	<p>
+		<span class="ball"
+			  ng-bind="number"
+			  ng-repeat="number in check.result.numbers">
+		</span>
+	</p>
+
+	<p class="muted">
+		Compared with all {{check.result.draws | number}} draws. "Expected" is how many draws
+		chance alone predicts, using the odds of each draw's number range.
+	</p>
+
+	<table>
+		<thead>
+			<tr>
+				<th>Matches</th>
+				<th>Draws</th>
+				<th>Of those, bonus matched</th>
+				<th>Expected by chance</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			<tr ng-repeat="row in check.result.summary">
+				<td>{{row.matches}} of 7</td>
+				<td>{{row.draws | number}}</td>
+				<td>{{row.with_bonus | number}}</td>
+				<td>{{check.expected(row.expected)}}</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<details class="explain"
+			 ng-if="check.explain">
+		<summary>How is this calculated?</summary>
+
+		<h3>What it shows</h3>
+
+		<p>
+			How many past draws matched 0 to 7 of your numbers, and how many chance alone
+			predicts. "Of those, bonus matched" counts the draws whose bonus number was also
+			on your line.
+		</p>
+
+		<h3>How it is calculated</h3>
+
+		<p>
+			Take {{check.explain.row.matches}} matches. In one draw from 1–N, the chance of
+			exactly {{check.explain.row.matches}} matches is C(7, 3) × C(N − 7, 4) ÷ C(N, 7):
+			3.90% in 1–52, and a little more in the older 1–49 and 1–50 ranges, which had
+			fewer numbers (see the Odds page). Adding each draw's chance over all
+			{{check.result.draws | number}} draws gives
+			<strong>{{check.explain.row.expected | number:1}}</strong> draws, an average of
+			{{check.explain.chance * 100 | number:2}}% per draw. Your line matched
+			{{check.explain.row.matches}} in
+			<strong>{{check.explain.row.draws | number}}</strong>.
+		</p>
+
+		<h3>How to read it</h3>
+
+		<p>
+			Even for a line with nothing special about it, the counts wobble. For
+			{{check.explain.row.matches}} matches, anywhere between about
+			{{check.explain.low | number}} and {{check.explain.high | number}} draws is
+			normal: that is chance plus or minus two standard deviations.
+		</p>
+
+		<p>
+			The "Expected by chance" column is the same for every line: chance does not care
+			which numbers you pick. A line that did better or worse than expected in the past
+			is not more or less likely to win in the next draw.
+		</p>
+
+		<p>
+			<a ng-href="{{check.probabilityUrl}}#2-the-chance-of-matching-k-numbers"
+			   rel="noopener"
+			   target="_blank">
+				Learn more: the chance of matching k numbers
+			</a>
+		</p>
+	</details>
+
+	<h2>Draws with 3 or more matches</h2>
+
+	<p class="muted"
+	   ng-if="!check.result.results.length">
+		None: this line never matched 3 or more numbers.
+	</p>
+
+	<table ng-if="check.result.results.length">
+		<thead>
+			<tr>
+				<th>Date</th>
+				<th>Numbers</th>
+				<th>Bonus</th>
+				<th>Matched</th>
+			</tr>
+		</thead>
+
+		<tbody>
+			<tr ng-repeat="result in check.result.results">
+				<td>{{result.date | date:"EEE, MMM d, y"}}</td>
+
+				<td>
+					<span class="ball"
+						  ng-bind="number"
+						  ng-class="{miss: !check.isMatched(result, number)}"
+						  ng-repeat="number in result.numbers">
+					</span>
+				</td>
+
+				<td>
+					<span class="ball
+								 bonus"
+						  ng-bind="result.bonus"
+						  ng-class="{miss: !result.bonus_matched}"
+						  ng-if="result.bonus !== null">
+					</span>
+				</td>
+
+				<td>
+					{{result.matched.length}} of 7
+					<span ng-if="result.bonus_matched">+ bonus</span>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>

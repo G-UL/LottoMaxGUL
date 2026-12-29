@@ -1,0 +1,529 @@
+<h1>Stats</h1>
+
+<p class="warning">Draws are independent. Past frequency does not predict future results.</p>
+
+<div aria-label="Section"
+	 class="section-switch
+			switch"
+	 role="group">
+	<button aria-pressed="{{stats.section === 'gaps'}}"
+			ng-class="{current: stats.section === 'gaps'}"
+			ng-click="stats.show('gaps')"
+			type="button">
+		Draws since last seen
+	</button>
+
+	<button aria-pressed="{{stats.section === 'shape'}}"
+			ng-class="{current: stats.section === 'shape'}"
+			ng-click="stats.show('shape')"
+			type="button">
+		Shape of draws
+	</button>
+
+	<button aria-pressed="{{stats.section === 'pairs'}}"
+			ng-class="{current: stats.section === 'pairs'}"
+			ng-click="stats.show('pairs')"
+			type="button">
+		Pairs
+	</button>
+</div>
+
+<form class="filters"
+	  name="filterForm"
+	  ng-submit="filterForm.$valid && stats.apply()">
+	<label>
+		Era
+		<select ng-model="stats.filters.era"
+				ng-options="era.value as era.label for era in stats.eras">
+		</select>
+	</label>
+
+	<label ng-if="stats.usesLast()">
+		Last N draws
+		<input min="1"
+			   ng-model="stats.filters.last"
+			   placeholder="All"
+			   step="1"
+			   type="number" />
+	</label>
+
+	<label class="checkbox"
+		   ng-if="stats.usesBonus()">
+		<input ng-model="stats.filters.includeBonus"
+			   type="checkbox" />
+		Include bonus number
+	</label>
+
+	<button ng-disabled="filterForm.$invalid"
+			type="submit">
+		Apply
+	</button>
+
+	<button ng-click="stats.reset()"
+			type="button">
+		Reset
+	</button>
+</form>
+
+<div>
+	<p class="warning"
+	   ng-bind="stats.error"
+	   ng-if="stats.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="stats.loading"
+	   role="status">
+		Loading stats…
+	</p>
+</div>
+
+<div ng-if="stats.result">
+	<p class="muted"
+	   ng-bind="stats.summary">
+	</p>
+
+	<section ng-if="stats.section === 'gaps'">
+		<h2>Draws since last seen</h2>
+
+		<p class="muted">
+			Bars: draws since each number was last drawn
+			(as of {{stats.result.newest | date:"MMM d, y"}}). Line: the average gap by
+			chance. Hover a bar for its longest gap and how likely a gap that long is.
+		</p>
+
+		<canvas class="chart
+					   chart-bar"
+				chart-data="stats.gaps.chart.data"
+				chart-dataset-override="stats.gaps.chart.datasetOverride"
+				chart-labels="stats.gaps.chart.labels"
+				chart-options="stats.gaps.chart.options"
+				chart-series="stats.gaps.chart.series">
+		</canvas>
+
+		<p ng-if="stats.gaps.longest">
+			Longest current gap: <strong>{{stats.gaps.longest.row.number}}</strong>,
+			{{stats.gaps.longest.row.draws_since}} draws. For one number, a gap that long
+			has a {{stats.chanceText(stats.gaps.longest.row.chance)}} chance. But with
+			{{stats.result.numbers.length}} numbers, chance alone gives at least one of them
+			a gap that unusual about {{(stats.gaps.longest.anyNumber * 100).toFixed(0)}}% of
+			the time.
+		</p>
+
+		<p class="muted"
+		   ng-if="stats.gaps.neverSeen.length">
+			Not drawn in these draws: {{stats.gaps.neverSeen.join(", ")}}.
+		</p>
+
+		<p class="muted">
+			A long gap does not make a number "due". In the next draw, every number has
+			the same chance: 7 in {{stats.result.numbers.length}}.
+		</p>
+
+		<details class="explain"
+				 ng-if="stats.gaps.explain &&
+						stats.gaps.longest">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				For every number: how many draws since it last came up, its longest gap ever
+				(hover a bar), and how unusual its current gap is.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				A draw from 1–{{stats.gaps.explain.highest}} picks
+				{{stats.gaps.explain.picks}} numbers, so a given number is missed with chance
+				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} =
+				{{stats.gaps.explain.missed / stats.gaps.explain.highest * 100 | number:1}}%.
+				Draws are independent, so the chances multiply: being missed 2 draws in a row
+				has chance {{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} ×
+				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} =
+				{{stats.gaps.explain.twoInRow * 100 | number:1}}%,
+				3 in a row
+				{{stats.gaps.explain.threeInRow * 100 | number:1}}%,
+				and each extra draw multiplies by {{stats.gaps.explain.missed}} ÷
+				{{stats.gaps.explain.highest}} once more (an older draw uses its own range).
+			</p>
+
+			<p>
+				{{stats.gaps.longest.row.number}} was missed
+				{{stats.gaps.longest.row.draws_since}} draws in a row, so its chance is that
+				fraction multiplied {{stats.gaps.longest.row.draws_since}} times:
+				<strong>{{stats.chanceText(stats.gaps.longest.row.chance)}}</strong>. On
+				average a number comes back after
+				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.picks}} =
+				{{stats.gaps.explain.expectedGap | number:1}} draws: the gold line.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p>
+				The chart shows all {{stats.result.numbers.length}} numbers, and the longest
+				gap among them is the one that stands out. If a gap that unlikely has chance
+				c for one number, then at least one of {{stats.result.numbers.length}}
+				numbers has one with chance about 1 − (1 − c)^{{stats.result.numbers.length}}:
+				here <strong>{{(stats.gaps.longest.anyNumber * 100).toFixed(0)}}%</strong>.
+				This is the look-elsewhere effect: the more places you look, the surer you
+				are to find something unusual.
+			</p>
+
+			<p>
+				The gap chance describes the past only. The balls have no memory: a number
+				that has not come up for a long time is exactly as likely as any other in the
+				next draw.
+			</p>
+
+			<p>
+				<a ng-href="{{stats.probabilityUrl}}#5-gaps-and-the-look-elsewhere-effect"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: gaps and the look-elsewhere effect
+				</a>
+			</p>
+		</details>
+	</section>
+
+	<section ng-if="stats.section === 'shape'">
+		<h2>Shape of draws</h2>
+
+		<p class="muted">
+			Bars: draws observed. Line: draws chance predicts, using each draw's own number
+			range. Main numbers only.
+		</p>
+
+		<div class="chart-controls">
+			<div aria-label="Chart"
+				 class="switch"
+				 role="group">
+				<button aria-pressed="{{stats.shapeChart === 'sum'}}"
+						ng-class="{current: stats.shapeChart === 'sum'}"
+						ng-click="stats.shapeChart = 'sum'"
+						type="button">
+					Sum
+				</button>
+
+				<button aria-pressed="{{stats.shapeChart === 'odd'}}"
+						ng-class="{current: stats.shapeChart === 'odd'}"
+						ng-click="stats.shapeChart = 'odd'"
+						type="button">
+					Odd/even
+				</button>
+
+				<button aria-pressed="{{stats.shapeChart === 'low'}}"
+						ng-class="{current: stats.shapeChart === 'low'}"
+						ng-click="stats.shapeChart = 'low'"
+						type="button">
+					Low/high
+				</button>
+			</div>
+		</div>
+
+		<div ng-if="stats.shapeChart === 'sum'">
+			<p>
+				Average sum: <strong>{{stats.result.sum.average | number:1}}</strong>
+				(chance predicts {{stats.result.sum.expected_average | number:1}}).
+			</p>
+
+			<canvas class="chart
+						   chart-bar"
+					chart-data="stats.shape.sum.data"
+					chart-dataset-override="stats.shape.sum.datasetOverride"
+					chart-labels="stats.shape.sum.labels"
+					chart-options="stats.shape.sum.options"
+					chart-series="stats.shape.sum.series">
+			</canvas>
+
+			<p class="muted">
+				Sums near the middle are common because many more combinations add up to
+				them. Sums the chance line barely reaches are left out.
+			</p>
+		</div>
+
+		<div ng-if="stats.shapeChart === 'odd'">
+			<canvas class="chart
+						   chart-bar"
+					chart-data="stats.shape.odd.data"
+					chart-dataset-override="stats.shape.odd.datasetOverride"
+					chart-labels="stats.shape.odd.labels"
+					chart-options="stats.shape.odd.options"
+					chart-series="stats.shape.odd.series">
+			</canvas>
+		</div>
+
+		<div ng-if="stats.shapeChart === 'low'">
+			<p class="muted">
+				Low numbers: {{stats.shape.lowText}}.
+			</p>
+
+			<canvas class="chart
+						   chart-bar"
+					chart-data="stats.shape.low.data"
+					chart-dataset-override="stats.shape.low.datasetOverride"
+					chart-labels="stats.shape.low.labels"
+					chart-options="stats.shape.low.options"
+					chart-series="stats.shape.low.series">
+			</canvas>
+		</div>
+
+		<p>
+			Two numbers in a row (like 14 and 15):
+			<strong>{{stats.result.consecutive.draws | number}}</strong> of
+			{{stats.result.draws | number}} draws (chance predicts
+			{{stats.result.consecutive.expected | number:1}}). That is normal: with 7
+			numbers, more than half of all draws have a pair in a row.
+		</p>
+
+		<details class="explain"
+				 ng-if="stats.shape.explain">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				The shape of the 7 main numbers of each draw (their sum, how many are odd, how
+				many are low, whether two are in a row), next to what chance predicts.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				<strong>Sum.</strong> The numbers 1–N average (N + 1) ÷ 2, so 7 of them add
+				up to 7 × (N + 1) ÷ 2 on average: 185.5 for 1–52. Over these draws, each
+				with its own range, chance predicts an average of
+				<strong>{{stats.result.sum.expected_average | number:1}}</strong>. The bars
+				come from counting every possible line exactly, not from simulating draws.
+			</p>
+
+			<p>
+				<strong>Odd/even and low/high.</strong> Counting how many of the 7 are odd
+				works like matching a line on the Odds page, with the odd numbers in place of
+				yours:
+				<span ng-repeat="era in stats.shape.explain.eras">{{era.odd}} odd numbers in
+					1–{{era.era}}{{$last ? "" : ", "}}</span>.
+				The chance of j odd numbers is C(odd, j) × C(N − odd, 7 − j) ÷ C(N, 7). Low/high
+				is the same with the lower half of the range ({{stats.shape.lowText}}).
+			</p>
+
+			<p>
+				<strong>Two in a row.</strong> Draws with no two numbers in a row match, one
+				to one, the sets of 7 from 1 to N − 6 (take 0 from the smallest number, 1 from
+				the next, … 6 from the largest). So the chance of at least one pair in a row
+				is 1 − C(N − 6, 7) ÷ C(N, 7): 60.0% for 1–52.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p>
+				Balanced shapes are common because many lines have them: chance gives
+				{{stats.shape.explain.oddMiddle * 100 | number:0}}% of these draws 3 or 4 odd
+				numbers. But every single line is exactly as likely as any other, so a
+				"balanced" line is not more likely to win than 1, 2, 3, 4, 5, 6, 7.
+			</p>
+
+			<p>
+				The sum of one draw varies a lot (a standard deviation of about
+				{{stats.shape.explain.sdOne | number:0}}), but an average over
+				{{stats.result.draws | number}} draws wobbles by about
+				{{stats.shape.explain.sdAverage | number:1}}. So an average sum between about
+				{{stats.shape.explain.sumLow | number:1}} and
+				{{stats.shape.explain.sumHigh | number:1}} is normal; it was
+				<strong>{{stats.result.sum.average | number:1}}</strong>.
+			</p>
+
+			<p>
+				<a ng-href="{{stats.probabilityUrl}}#4-shape-of-draws"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: shape of draws
+				</a>
+			</p>
+		</details>
+	</section>
+
+	<section ng-if="stats.section === 'pairs'">
+		<h2>Pairs</h2>
+
+		<div class="chart-controls">
+			<div aria-label="View"
+				 class="switch"
+				 role="group">
+				<button aria-pressed="{{stats.pairsView === 'heatmap'}}"
+						ng-class="{current: stats.pairsView === 'heatmap'}"
+						ng-click="stats.pairsView = 'heatmap'"
+						type="button">
+					Heatmap
+				</button>
+
+				<button aria-pressed="{{stats.pairsView === 'table'}}"
+						ng-class="{current: stats.pairsView === 'table'}"
+						ng-click="stats.hovered = null; stats.pairsView = 'table'"
+						type="button">
+					Most often together
+				</button>
+			</div>
+		</div>
+
+		<div ng-if="stats.pairsView === 'heatmap'">
+			<p class="muted">
+				Each square is a pair of numbers: how often they were drawn together compared
+				with chance. White: as chance predicts. Gold: more often. Blue: less often.
+				Each pair expects only about 1 in 63 draws together, so even pure chance
+				colours the grid in a patchwork.
+			</p>
+
+			<p class="heatmap-readout"
+			   ng-if="!stats.hovered">
+				Point at a square to see the pair.
+			</p>
+
+			<p class="heatmap-readout"
+			   ng-if="stats.hovered">
+				<strong>{{stats.hovered.first}} &amp; {{stats.hovered.second}}</strong>:
+				together {{stats.hovered.count}} times, chance predicts
+				{{stats.hovered.expected | number:1}} (ratio {{stats.hovered.ratio | number:2}},
+				{{stats.hovered.opportunities | number}} draws).
+			</p>
+
+			<div aria-label="Heatmap of how often each pair was drawn together"
+				 class="heatmap"
+				 ng-mouseleave="stats.hovered = null"
+				 ng-mouseover="stats.hover($event)"
+				 ng-style="::{'grid-template-columns': '1.5rem repeat(' + stats.pairs.numbers.length + ', 1fr)'}"
+				 role="img">
+				<span></span>
+
+				<span class="heatmap-label"
+					  ng-repeat="number in ::stats.pairs.numbers">
+					{{::number}}
+				</span>
+
+				<div class="heatmap-row"
+					 ng-repeat="row in ::stats.pairs.rows">
+					<span class="heatmap-label">
+						{{::row.number}}
+					</span>
+
+					<span class="heatmap-cell"
+						  data-key="{{::cell.key}}"
+						  ng-repeat="cell in ::row.cells track by $index"
+						  ng-style="::{background: cell.colour}">
+					</span>
+				</div>
+			</div>
+
+			<div class="heatmap-legend">
+				<span>0.5× or less</span>
+
+				<span class="heatmap-scale"></span>
+
+				<span>2× or more</span>
+			</div>
+
+			<p class="muted"
+			   ng-if="!stats.result.era">
+				51 and 52 have been possible for only a short time, so each of their pairs
+				expects about one draw together. A count of 0 or 2 is then already 0× or 2×,
+				which is why their rows are so dark.
+			</p>
+		</div>
+
+		<div ng-if="stats.pairsView === 'table'">
+			<p class="muted">
+				With {{stats.result.pairs.length | number}} pairs, a few always come up far more
+				often than chance predicts. That is what chance itself looks like, not a sign
+				that two numbers belong together.
+			</p>
+
+			<table>
+				<thead>
+					<tr>
+						<th>Pair</th>
+						<th>Together</th>
+						<th>Chance predicts</th>
+						<th>Ratio</th>
+						<th>Possible draws</th>
+					</tr>
+				</thead>
+
+				<tbody>
+					<tr ng-repeat="pair in stats.pairs.top">
+						<td>
+							<span class="ball">{{pair.first}}</span>
+							<span class="ball">{{pair.second}}</span>
+						</td>
+
+						<td>{{pair.count | number}}</td>
+
+						<td>{{pair.expected | number:1}}</td>
+
+						<td>{{pair.ratio | number:2}}</td>
+
+						<td>{{pair.opportunities | number}}</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+
+		<details class="explain"
+				 ng-if="stats.pairs.explain">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				For every pair of numbers, how many draws had both of them among the 7 main
+				numbers, next to what chance predicts.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				7 numbers make 7 × 6 ÷ 2 = 21 pairs. A draw from 1–52 has C(52, 2) = 1,326
+				possible pairs, so a given pair is in a draw with chance 21 ÷ 1,326, about
+				1 in 63 (1 in 56 for 1–49, 1 in 58 for 1–50). Adding that chance over the
+				draws where both numbers could be drawn gives the expected count.
+			</p>
+
+			<p>
+				The top pair, {{stats.pairs.explain.top.first}} and
+				{{stats.pairs.explain.top.second}}, could be drawn together in
+				{{stats.pairs.explain.top.opportunities | number}} draws, so chance predicts
+				<strong>{{stats.pairs.explain.top.expected | number:1}}</strong>. It came up
+				<strong>{{stats.pairs.explain.top.count | number}}</strong> times: a ratio of
+				{{stats.pairs.explain.top.count | number}} ÷
+				{{stats.pairs.explain.top.expected | number:1}} =
+				{{stats.pairs.explain.top.ratio | number:2}}.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p>
+				For that pair, chance alone stays below about
+				{{stats.pairs.explain.high | number:0}} times nearly always (the expected count
+				plus two standard deviations). But there are
+				{{stats.result.pairs.length | number}} pairs, and a few percent of them go
+				past their own limit by luck: chance predicts about
+				<strong>{{stats.pairs.explain.expectedAbove}}</strong> such pairs here, and
+				there are <strong>{{stats.pairs.explain.above}}</strong>. The pairs at the top of the
+				list are simply the luckiest ones, the look-elsewhere effect again.
+			</p>
+
+			<p>
+				Two numbers drawn together often in the past are not more likely to come up
+				together next time: every pair keeps the same chance in every draw.
+			</p>
+
+			<p>
+				<a ng-href="{{stats.probabilityUrl}}#6-pairs"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: pairs
+				</a>
+			</p>
+		</details>
+	</section>
+</div>

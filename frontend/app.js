@@ -26,6 +26,10 @@
 			  value: "50"},
 			 {label: "1–49 (2009-09-25 to 2019-05-13)",
 			  value: "49"}]
+		).constant(
+			// docs/PROBABILITY.md on GitHub: "Learn more" links add a #section.
+			"PROBABILITY_URL",
+			"https://github.com/G-UL/LottoMaxGUL/blob/main/docs/PROBABILITY.md"
 		).config([
 			"$routeProvider",
 			function ($routeProvider)
@@ -36,6 +40,16 @@
 					 controllerAs: "home",
 					 templateUrl: STATIC_URL + "views/home.html"}
 				).when(
+					"/check",
+					{controller: "CheckController",
+					 controllerAs: "check",
+					 templateUrl: STATIC_URL + "views/check.html"}
+				).when(
+					"/companions",
+					{controller: "CompanionsController",
+					 controllerAs: "companions",
+					 templateUrl: STATIC_URL + "views/companions.html"}
+				).when(
 					"/draws",
 					{controller: "DrawsController",
 					 controllerAs: "draws",
@@ -45,6 +59,16 @@
 					{controller: "FrequencyController",
 					 controllerAs: "frequency",
 					 templateUrl: STATIC_URL + "views/frequency.html"}
+				).when(
+					"/odds",
+					{controller: "OddsController",
+					 controllerAs: "odds",
+					 templateUrl: STATIC_URL + "views/odds.html"}
+				).when(
+					"/stats",
+					{controller: "StatsController",
+					 controllerAs: "stats",
+					 templateUrl: STATIC_URL + "views/stats.html"}
 				).otherwise(
 					{redirectTo: "/"}
 				);

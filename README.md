@@ -12,14 +12,19 @@ Available now (open http://localhost:8000 after the quick start):
 - **Draws**: every draw since 2009, filtered by number range and date, with page numbers
 - **Frequency**: how often each number was drawn, compared with chance so the 1-49, 1-50
   and 1-52 ranges can be compared fairly; filters for range, last N draws and the bonus number
-
-Planned:
-
-- Odds tables (old 1-50 vs new 1-52 format)
-- "Check my numbers" against past draws
-- Hot/cold numbers, common pairs, sum and odd/even distributions
+- **Stats**, next to what chance predicts:
+  - draws since each number was last seen, with how unusual the gap is
+  - the shape of the draws: sum, odd/even, low/high and numbers in a row
+  - pairs: a heatmap of every pair and the pairs seen together most often
+- **Odds**: the chance of matching 0-7 numbers in the 1-49, 1-50 and 1-52 formats
+- **Check**: pick 7 numbers and see how they would have done in every past draw
+- **Companions**: pick 1-6 numbers and see how often each other number was drawn with
+  them, next to chance, with a clear warning when the sample is too small to mean anything
 
 Lottery draws are independent random events. Past frequency does not make any number more or less likely to be drawn.
+
+How every "chance predicts" number is worked out, with examples from the real draws:
+[docs/PROBABILITY.md](docs/PROBABILITY.md).
 
 ## Quick start
 
@@ -53,7 +58,8 @@ command, its options and the data files.
 
 ## API
 
-The REST API lives under `/api/lotto-max/` (draws, latest draw, number frequency, odds).
+The REST API lives under `/api/lotto-max/` (draws, latest draw, number frequency, odds,
+gaps, summary, pairs, companions, and checking a line).
 See [docs/API.md](docs/API.md) for every endpoint, its parameters and example responses.
 
 ## Data and attribution

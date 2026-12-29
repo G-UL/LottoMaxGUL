@@ -5,7 +5,7 @@ Django only fills in the static file paths here. Keep AngularJS expressions out 
 this file: the screens live in frontend/views/ and are served as static files.
 -->
 <html lang="en"
-      ng-app="lottoMax">
+	  ng-app="lottoMax">
 	<head>
 		<meta charset="utf-8">
 		<meta content="width=device-width, initial-scale=1"
@@ -29,6 +29,14 @@ this file: the screens live in frontend/views/ and are served as static files.
 				   ng-class="{current: nav.isActive('/draws')}">Draws</a>
 				<a href="#!/frequency"
 				   ng-class="{current: nav.isActive('/frequency')}">Frequency</a>
+				<a href="#!/stats"
+				   ng-class="{current: nav.isActive('/stats')}">Stats</a>
+				<a href="#!/companions"
+				   ng-class="{current: nav.isActive('/companions')}">Companions</a>
+				<a href="#!/odds"
+				   ng-class="{current: nav.isActive('/odds')}">Odds</a>
+				<a href="#!/check"
+				   ng-class="{current: nav.isActive('/check')}">Check</a>
 			</nav>
 		</header>
 
@@ -58,9 +66,13 @@ this file: the screens live in frontend/views/ and are served as static files.
 		<script src="{% static 'vendor/angular-chart.js/dist/angular-chart.min.js' %}"></script>
 		<script src="{% static 'app.js' %}"></script>
 		<script src="{% static 'services/api.js' %}"></script>
+		<script src="{% static 'controllers/check.js' %}"></script>
+		<script src="{% static 'controllers/companions.js' %}"></script>
 		<script src="{% static 'controllers/draws.js' %}"></script>
 		<script src="{% static 'controllers/frequency.js' %}"></script>
 		<script src="{% static 'controllers/home.js' %}"></script>
 		<script src="{% static 'controllers/nav.js' %}"></script>
+		<script src="{% static 'controllers/odds.js' %}"></script>
+		<script src="{% static 'controllers/stats.js' %}"></script>
 	</body>
 </html>

@@ -65,11 +65,15 @@ they are easy to test and can be reused for other games. `missing_draws.csv` is 
 | GET | `/api/lotto-max/draws/latest/` | Latest draw |
 | GET | `/api/lotto-max/stats/frequency/?era=52&last=&include_bonus=false` | Per-number count, opportunities, frequency, expected count, ratio (see below) |
 | GET | `/api/lotto-max/stats/odds/?pool=52` | Odds by number of matches (hypergeometric) |
-| GET | `/api/lotto-max/stats/gaps/?era=52` | Draws since each number last appeared (hot/cold) |
-| GET | `/api/lotto-max/stats/summary/?era=52` | Sum distribution, odd/even, low/high, consecutive-number ratio |
-| GET | `/api/lotto-max/stats/pairs/?era=52&top=20` | Number pairs that most often appear together |
-| GET | `/api/lotto-max/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers (see below) |
-| POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many numbers matched in past draws (draws with 3–7 matches) |
+| GET | `/api/lotto-max/stats/gaps/?era=52&include_bonus=false` | Draws since each number last appeared, longest gap, and the chance of a gap that long (shown as "draws since last seen", not "hot/cold") |
+| GET | `/api/lotto-max/stats/summary/?era=52&last=` | Sum distribution (ranges of 10), odd/even, low/high (low = lower half of the range), draws with numbers in a row; each with the count expected by chance (main numbers only) |
+| GET | `/api/lotto-max/stats/pairs/?era=52&last=&top=20` | How often each pair was drawn together, with the count expected by chance and the ratio; most often first (all 1,326 pairs without `top`, for the heatmap; main numbers only) |
+| GET | `/api/lotto-max/stats/companions/?numbers=7,23&era=50&include_bonus=false` | Companion numbers: for each other number, how often it was drawn together with all the picked numbers, with the sample size, the count and rate expected by chance and the ratio (see below) |
+| POST | `/api/lotto-max/check/` `{ "numbers": [7 numbers] }` | How many draws matched 7…0 of the numbers, with the count expected by chance (each draw uses its era's odds), plus the draws with 3–7 matches. Stores nothing |
+
+The API is public and needs no login: DRF authentication is turned off
+(`DEFAULT_AUTHENTICATION_CLASSES = []`), so `POST check/` needs no CSRF token. The Django
+admin keeps its own login.
 
 ## Frequency (normalized across eras)
 
@@ -132,7 +136,27 @@ The warning must be impossible to miss:
 - A prominent warning banner (warning colour, icon, bold text) **above** the chart, not in the footer.
 - It cannot be dismissed, and it updates live with the sample size ("Based on only 3 draws").
 - Always visible on this page, even with large samples (shortened to the independence notice).
-- When the sample is below 30, the bars are drawn faded/hatched and labelled "for fun only".
+- The messages: no picks yet → "The more numbers you pick, the fewer draws had them all…";
+  never drawn together → "These numbers were never drawn together"; sample below 30 →
+  "Based on only N draws: this is noise, not a pattern."; otherwise "Based on N draws."
+- Bars are **not** faded (same as the frequency page): the banner carries the warning.
+
+## Explanation panels
+
+Every page with statistics (Frequency, Stats sections, Odds, Check, Companions) has a
+"How is this calculated?" panel: a `<details class="explain">` element, closed by default,
+with the same three parts:
+
+1. **What it shows**: one or two sentences.
+2. **How it is calculated**: the formula worked through with the numbers on the screen
+   (they follow the filters and picks), using one example (number 1, 3 matches, the longest
+   gap, the top pair, the most frequent companion).
+3. **How to read it**: what is normal by chance (usually ± 2 standard deviations, with the
+   look-elsewhere effect where many things are compared) and that it does not predict the
+   next draw.
+
+Each panel ends with a "Learn more" link to its section of `docs/PROBABILITY.md` on GitHub
+(`PROBABILITY_URL` in `app.js`).
 
 ## Frontend views (AngularJS, ngRoute)
 
@@ -154,9 +178,25 @@ The warning must be impossible to miss:
    - Raw `frequency` is not charted (only comparable within one era)
 4. **`#!/odds`**: odds table comparing the old (50) and new (52) formats
 5. **`#!/check`**: enter 7 numbers → past match results
-6. **`#!/stats`**: hot/cold, pairs table (heatmap style), sum distribution, odd/even ratio
-7. **`#!/companions`**: pick 1–6 numbers → bar chart of each companion number's observed rate,
-   expected-rate reference line, sample size and small-sample warning
+6. **`#!/stats`**: one page, three sections behind a switch (only the chosen one is loaded);
+   independence notice at the top; filters: era for all, last N draws for shape and pairs,
+   include bonus for gaps
+   - **Draws since last seen** (not "hot/cold"): bar per number with the average gap by
+     chance as a line; tooltip with the longest gap and the chance of a gap that long; the
+     longest current gap with how often chance gives *some* number a gap that unusual;
+     "a long gap does not make a number due"
+   - **Shape of draws**: switch Sum | Odd/even | Low/high, bars observed vs a line expected
+     by chance; average sum; draws with two numbers in a row vs chance
+   - **Pairs**: switch Heatmap | Most often together. Heatmap: 52×52 squares coloured by
+     ratio (blue below 1, gold above), hover for the pair. Table: the top 20 pairs. Both
+     explain that with 1,326 pairs some always look unusual by chance
+7. **`#!/companions`**: pick 1–6 numbers (loads on every pick; filters era and include bonus,
+   numbers outside the chosen era are disabled) → the warning banner above, a sentence with
+   the sample size, a bar chart of each companion number's rate (%) with the gold
+   expected-rate line (picked numbers have no bar), and a "How is this calculated?" panel
+   (`<details>`, closed by default) with live numbers: what it shows, the worked formula for
+   the most frequent companion, and how to read it (the normal range p ± 2 standard
+   deviations, or the 1 ÷ N steps when the sample is below 30)
 8. **(Later) `#!/simulator`**: "What if I bought a $6 ticket every week for N years?" random simulation
 
 Every page footer: attribution, unofficial notice, independence notice (see CLAUDE.md).
@@ -170,6 +210,8 @@ Every page footer: attribution, unofficial notice, independence notice (see CLAU
   then write `docs/PROBABILITY.md`, a beginner-friendly walkthrough of every probability
   formula used in the app (combinations, hypergeometric odds, normalized frequency,
   conditional probability for companions, why small samples mislead), with worked examples
+  from the real draws; and a "How is this calculated?" panel on every statistics page
+  (see "Explanation panels" below)
 - **Phase 5 — Automation**: weekly `import_kaggle` cron job (see below)
 - **Phase 6 — Optional**: simulator, near-real-time updates from the Lottizen API, deployment (gunicorn, PostgreSQL, nginx in Docker)
 
