@@ -17,6 +17,163 @@
 		var USES_LAST = {gaps: false,
 						 pairs: true,
 						 shape: true};
+		// Colours: --accent and --bonus in css/app.css.
+		var ACCENT = "#2F5D8A";
+		var ACCENT_HOVER = "#24486B";
+		var EXPECTED = "#B7791F";
+
+
+		/*
+		 * A chance as "1.5% (1 in 66)"; very small ones only as "1 in 1,234".
+		 */
+		function
+		chanceText(chance)
+		{
+			var oneIn = Math.round(1 / chance).toLocaleString("en-CA");
+			if (chance < 0.001)
+			{
+				return "1 in " + oneIn;
+			}
+
+			return (chance * 100).toFixed(1) + "% (1 in " + oneIn + ")";
+		}
+
+
+		/*
+		 * One value per number from the API rows, e.g. pluck(rows, "draws_since").
+		 */
+		function
+		pluck(rows,
+			  key)
+		{
+			return rows.map(
+				function (row)
+				{
+					return row[key];
+				}
+			);
+		}
+
+
+		/*
+		 * Gaps chart. Series 0: the gold line at the average gap by chance (drawn on
+		 * top, so it comes first in Chart.js 2). Series 1: the blue bars.
+		 * rows: the API rows, for the tooltips.
+		 */
+		function
+		gapsChart(rows)
+		{
+			return {
+				data: [pluck(rows,
+							 "expected_gap"),
+					   pluck(rows,
+							 "draws_since")],
+				datasetOverride: [{backgroundColor: EXPECTED,
+								   borderColor: EXPECTED,
+								   borderWidth: 2,
+								   fill: false,
+								   pointRadius: 0,
+								   steppedLine: "middle",
+								   type: "line"},
+								  {backgroundColor: ACCENT,
+								   borderWidth: 0,
+								   hoverBackgroundColor: ACCENT_HOVER,
+								   type: "bar"}],
+				labels: pluck(rows,
+							  "number"),
+				options: {
+					legend: {display: false},
+					scales: {
+						// autoSkip: false shows all numbers.
+						xAxes: [{scaleLabel: {display: true,
+											  labelString: "Number"},
+								 ticks: {autoSkip: false,
+										 fontSize: 10,
+										 maxRotation: 0}}],
+						yAxes: [{scaleLabel: {display: true,
+											  labelString: "Draws since last seen"},
+								 ticks: {beginAtZero: true}}]
+					},
+					tooltips: {
+						callbacks: {
+							label: function (item)
+							{
+								var row = rows[item.index];
+								if (item.datasetIndex === 0)
+								{
+									return "Average gap by chance: " + row.expected_gap.toFixed(1) + " draws";
+								}
+
+								if (row.draws_since === null)
+								{
+									return "Not drawn in " + row.possible + " possible draws";
+								}
+
+								if (row.draws_since === 0)
+								{
+									return ["In the newest draw",
+											"Longest gap: " + row.longest + " draws"];
+								}
+
+								return [row.draws_since + " draws since last seen (" + row.last_seen + ")",
+										"Longest gap: " + row.longest + " draws",
+										"Chance of a gap this long: " + chanceText(row.chance)];
+							},
+							title: function (items)
+							{
+								return "Number " + items[0].xLabel;
+							}
+						},
+						// Last dataset first: the bar above the line.
+						itemSort: function (a,
+											b)
+						{
+							return b.datasetIndex - a.datasetIndex;
+						},
+						// One tooltip per number, even with two datasets.
+						mode: "index"
+					}
+				},
+				series: ["Average gap by chance",
+						 "Draws since last seen"]
+			};
+		}
+
+
+		/*
+		 * The number with the least likely current gap, and how often chance alone
+		 * gives at least one of the numbers a gap that unlikely:
+		 * about 1 - (1 - chance)^count (treating the numbers as independent).
+		 */
+		function
+		longestGap(rows)
+		{
+			var seen = rows.filter(
+				function (row)
+				{
+					return 0 < row.draws_since;
+				}
+			);
+			var rarest;
+			if (!seen.length)
+			{
+				return null;
+			}
+
+			rarest = seen.reduce(
+				function (best,
+						  row)
+				{
+					return (row.chance < best.chance) ?
+						   row :
+						   best;
+				}
+			);
+
+			return {anyNumber: 1 - Math.pow(1 - rarest.chance,
+											rows.length),
+					row: rarest};
+		}
 
 
 		angular.module(
@@ -37,12 +194,14 @@
 					vm.filters = {era: "",
 								  includeBonus: false,
 								  last: null};
+					vm.gaps = null;
 					vm.loading = false;
 					vm.result = null;
 					// The section switch: "gaps", "shape" or "pairs". The view swaps
 					// sections with ng-if (Chart.js 2 cannot size a hidden chart).
 					vm.section = "gaps";
 					vm.summary = "";
+					vm.chanceText = chanceText;
 
 
 					/*
@@ -104,6 +263,33 @@
 					}
 
 
+					/*
+					 * Build what the chosen section shows from the API response.
+					 */
+					function
+					show(data)
+					{
+						vm.result = data;
+						vm.summary = describe(data);
+						if (vm.section === "gaps")
+						{
+							vm.gaps = {chart: gapsChart(data.numbers),
+									   longest: longestGap(data.numbers),
+									   neverSeen: data.numbers.filter(
+										   function (row)
+										   {
+											   return row.draws_since === null;
+										   }
+									   ).map(
+										   function (row)
+										   {
+											   return row.number;
+										   }
+									   )};
+						}
+					}
+
+
 					function
 					load()
 					{
@@ -120,8 +306,7 @@
 									return ;
 								}
 
-								vm.result = data;
-								vm.summary = describe(data);
+								show(data);
 							},
 							function
 							errorCallback(message)

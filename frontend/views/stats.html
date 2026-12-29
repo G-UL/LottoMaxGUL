@@ -85,6 +85,40 @@
 
 	<section ng-if="stats.section === 'gaps'">
 		<h2>Draws since last seen</h2>
+
+		<p class="muted">
+			Bars: draws since each number was last drawn
+			(as of {{stats.result.newest | date:"MMM d, y"}}). Line: the average gap by
+			chance. Hover a bar for its longest gap and how likely a gap that long is.
+		</p>
+
+		<canvas class="chart
+					   chart-bar"
+				chart-data="stats.gaps.chart.data"
+				chart-dataset-override="stats.gaps.chart.datasetOverride"
+				chart-labels="stats.gaps.chart.labels"
+				chart-options="stats.gaps.chart.options"
+				chart-series="stats.gaps.chart.series">
+		</canvas>
+
+		<p ng-if="stats.gaps.longest">
+			Longest current gap: <strong>{{stats.gaps.longest.row.number}}</strong>,
+			{{stats.gaps.longest.row.draws_since}} draws. For one number, a gap that long
+			has a {{stats.chanceText(stats.gaps.longest.row.chance)}} chance. But with
+			{{stats.result.numbers.length}} numbers, chance alone gives at least one of them
+			a gap that unusual about {{(stats.gaps.longest.anyNumber * 100).toFixed(0)}}% of
+			the time.
+		</p>
+
+		<p class="muted"
+		   ng-if="stats.gaps.neverSeen.length">
+			Not drawn in these draws: {{stats.gaps.neverSeen.join(", ")}}.
+		</p>
+
+		<p class="muted">
+			A long gap does not make a number "due". In the next draw, every number has
+			the same chance: 7 in {{stats.result.numbers.length}}.
+		</p>
 	</section>
 
 	<section ng-if="stats.section === 'shape'">
