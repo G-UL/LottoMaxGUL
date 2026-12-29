@@ -139,14 +139,20 @@
 				{{stats.gaps.explain.picks}} numbers, so a given number is missed with chance
 				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} =
 				{{stats.gaps.explain.missed / stats.gaps.explain.highest * 100 | number:1}}%.
-				Being missed g draws in a row has chance
-				({{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}})^g, each draw
-				using its own range.
+				Draws are independent, so the chances multiply: being missed 2 draws in a row
+				has chance {{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} ×
+				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.highest}} =
+				{{stats.gaps.explain.twoInRow * 100 | number:1}}%,
+				3 in a row
+				{{stats.gaps.explain.threeInRow * 100 | number:1}}%,
+				and each extra draw multiplies by {{stats.gaps.explain.missed}} ÷
+				{{stats.gaps.explain.highest}} once more (an older draw uses its own range).
 			</p>
 
 			<p>
-				For {{stats.gaps.longest.row.number}}, missed
-				{{stats.gaps.longest.row.draws_since}} draws in a row, that is
+				{{stats.gaps.longest.row.number}} was missed
+				{{stats.gaps.longest.row.draws_since}} draws in a row, so its chance is that
+				fraction multiplied {{stats.gaps.longest.row.draws_since}} times:
 				<strong>{{stats.chanceText(stats.gaps.longest.row.chance)}}</strong>. On
 				average a number comes back after
 				{{stats.gaps.explain.missed}} ÷ {{stats.gaps.explain.picks}} =

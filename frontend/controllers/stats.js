@@ -388,11 +388,16 @@
 						7;
 			var expectedGap = data.numbers[0].expected_gap;
 			var highest = Math.round(picks * (1 + expectedGap));
+			var missChance = (highest - picks) / highest;
 
 			return {expectedGap: expectedGap,
 					highest: highest,
 					missed: highest - picks,
-					picks: picks};
+					picks: picks,
+					threeInRow: Math.pow(missChance,
+										 3),
+					twoInRow: Math.pow(missChance,
+									   2)};
 		}
 
 
