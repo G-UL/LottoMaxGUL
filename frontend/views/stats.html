@@ -270,6 +270,72 @@
 			{{stats.result.consecutive.expected | number:1}}). That is normal: with 7
 			numbers, more than half of all draws have a pair in a row.
 		</p>
+
+		<details class="explain"
+				 ng-if="stats.shape.explain">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				The shape of the 7 main numbers of each draw (their sum, how many are odd, how
+				many are low, whether two are in a row), next to what chance predicts.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				<strong>Sum.</strong> The numbers 1–N average (N + 1) ÷ 2, so 7 of them add
+				up to 7 × (N + 1) ÷ 2 on average: 185.5 for 1–52. Over these draws, each
+				with its own range, chance predicts an average of
+				<strong>{{stats.result.sum.expected_average | number:1}}</strong>. The bars
+				come from counting every possible line exactly, not from simulating draws.
+			</p>
+
+			<p>
+				<strong>Odd/even and low/high.</strong> Counting how many of the 7 are odd
+				works like matching a line on the Odds page, with the odd numbers in place of
+				yours:
+				<span ng-repeat="era in stats.shape.explain.eras">{{era.odd}} odd numbers in
+					1–{{era.era}}{{$last ? "" : ", "}}</span>.
+				The chance of j odd numbers is C(odd, j) × C(N − odd, 7 − j) ÷ C(N, 7). Low/high
+				is the same with the lower half of the range ({{stats.shape.lowText}}).
+			</p>
+
+			<p>
+				<strong>Two in a row.</strong> Draws with no two numbers in a row match, one
+				to one, the sets of 7 from 1 to N − 6 (take 0 from the smallest number, 1 from
+				the next, … 6 from the largest). So the chance of at least one pair in a row
+				is 1 − C(N − 6, 7) ÷ C(N, 7): 60.0% for 1–52.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p>
+				Balanced shapes are common because many lines have them: chance gives
+				{{stats.shape.explain.oddMiddle * 100 | number:0}}% of these draws 3 or 4 odd
+				numbers. But every single line is exactly as likely as any other, so a
+				"balanced" line is not more likely to win than 1, 2, 3, 4, 5, 6, 7.
+			</p>
+
+			<p>
+				The sum of one draw varies a lot (a standard deviation of about
+				{{stats.shape.explain.sdOne | number:0}}), but an average over
+				{{stats.result.draws | number}} draws wobbles by about
+				{{stats.shape.explain.sdAverage | number:1}}. So an average sum between about
+				{{stats.shape.explain.sumLow | number:1}} and
+				{{stats.shape.explain.sumHigh | number:1}} is normal; it was
+				<strong>{{stats.result.sum.average | number:1}}</strong>.
+			</p>
+
+			<p>
+				<a ng-href="{{stats.probabilityUrl}}#4-shape-of-draws"
+				   rel="noopener"
+				   target="_blank">
+					Learn more: shape of draws
+				</a>
+			</p>
+		</details>
 	</section>
 
 	<section ng-if="stats.section === 'pairs'">

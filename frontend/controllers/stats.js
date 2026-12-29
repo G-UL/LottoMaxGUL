@@ -396,6 +396,39 @@
 		}
 
 
+		/*
+		 * Live numbers for the shape "How is this calculated?" panel:
+		 * - the eras in these draws, each with its count of odd numbers, (N + 1) / 2
+		 * - the share of draws chance gives 3 or 4 odd numbers
+		 * - the normal range of the average sum: the expected average ± 2 standard
+		 *   deviations of an average over the draws. One draw's sum has a standard
+		 *   deviation of √(7 × (N² − 1) / 12 × (N − 7) / (N − 1)) (drawing without
+		 *   putting numbers back), using the largest range in these draws.
+		 */
+		function
+		shapeExplanation(data)
+		{
+			var eras = Object.keys(data.low_up_to).map(Number);
+			var highest = Math.max.apply(null,
+										 eras);
+			var sdOne = Math.sqrt(7 * (highest * highest - 1) / 12 * (highest - 7) / (highest - 1));
+			var sdAverage = sdOne / Math.sqrt(data.draws);
+
+			return {eras: eras.map(
+						function (era)
+						{
+							return {era: era,
+									odd: (era + 1 - (era + 1) % 2) / 2};
+						}
+					),
+					oddMiddle: (data.odd[3].expected + data.odd[4].expected) / data.draws,
+					sdAverage: sdAverage,
+					sdOne: sdOne,
+					sumHigh: data.sum.expected_average + 2 * sdAverage,
+					sumLow: data.sum.expected_average - 2 * sdAverage};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -514,6 +547,9 @@
 						{
 							vm.shape = {
 								consecutive: data.consecutive,
+								explain: data.draws ?
+										 shapeExplanation(data) :
+										 null,
 								low: expectedChart(
 									data.low,
 									pluck(data.low,
