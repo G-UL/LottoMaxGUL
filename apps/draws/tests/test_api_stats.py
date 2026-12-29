@@ -7,6 +7,7 @@ from apps.draws.tests.factories import (BONUS,
                                         make_draw)
 
 
+COMPANIONS_URL = "/api/lotto-max/stats/companions/"
 FREQUENCY_URL = "/api/lotto-max/stats/frequency/"
 GAPS_URL = "/api/lotto-max/stats/gaps/"
 ODDS_URL = "/api/lotto-max/stats/odds/"
@@ -500,4 +501,154 @@ class PairsApiTests(TestCase):
         self.assertEqual((body["draws"],
                           body["pairs"]),
                          (0,
+                          []))
+
+
+class CompanionsApiTests(TestCase):
+
+    def setUp(self):
+
+        # Main numbers 1-6 and 49, bonus 7 (see factories.MAIN), in all three eras;
+        # one more 1-52 draw without 1.
+        make_draw("2009-09-25")
+        make_draw("2019-05-14")
+        make_draw("2026-04-14")
+        make_draw("2026-04-17",
+                  main=[2,
+                        10,
+                        11,
+                        12,
+                        13,
+                        51,
+                        52])
+
+
+    def get(self,
+            query):
+        """GET the companion stats and return the JSON body."""
+
+        response = self.client.get(COMPANIONS_URL + query)
+        self.assertEqual(response.status_code,
+                         200,
+                         response.content)
+
+        return response.json()
+
+
+    def row(self,
+            body,
+            number):
+        """The row for one companion number."""
+
+        return next(row for row in body["companions"] if (row["number"] == number))
+
+
+    def test_one_number(self):
+
+        body = self.get("?numbers=1")
+        self.assertEqual({key: body[key] for key in ("numbers",
+                                                     "era",
+                                                     "include_bonus",
+                                                     "draws",
+                                                     "sample",
+                                                     "small_sample_below")},
+                         {"numbers": [1],
+                          "era": None,
+                          "include_bonus": False,
+                          "draws": 4,
+                          "sample": 3,
+                          "small_sample_below": 30})
+        # Every number but 1, from 2 to 52.
+        self.assertEqual([row["number"] for row in body["companions"]],
+                         list(range(2,
+                                    53)))
+        expected = 6 / 48 + 6 / 49 + 6 / 51
+        self.assertEqual(self.row(body,
+                                  2),
+                         {"number": 2,
+                          "count": 3,
+                          "draws": 3,
+                          "rate": 1.0,
+                          "expected": round(expected,
+                                            4),
+                          "expected_rate": round(expected / 3,
+                                                 4),
+                          "ratio": round(3 / expected,
+                                         4)})
+
+
+    def test_numbers_in_any_order(self):
+
+        body = self.get("?numbers=49, 2")
+        self.assertEqual((body["numbers"], body["sample"]),
+                         ([2,
+                           49],
+                          3))
+
+
+    def test_bonus(self):
+
+        # The bonus 7 joins the counted numbers, and chance counts 8 per draw.
+        row = self.row(self.get("?numbers=1&include_bonus=true"),
+                       7)
+        self.assertEqual(row["count"],
+                         3)
+        self.assertEqual(row["expected"],
+                         round(7 / 48 + 7 / 49 + 7 / 51,
+                               4))
+
+
+    def test_era_filter(self):
+
+        body = self.get("?numbers=2&era=52")
+        self.assertEqual((body["draws"], body["sample"], self.row(body,
+                                                                  51)["count"]),
+                         (2,
+                          2,
+                          1))
+
+
+    def test_never_drawn_together(self):
+
+        row = self.row(self.get("?numbers=1,10"),
+                       2)
+        self.assertEqual((row["draws"], row["rate"], row["expected_rate"], row["ratio"]),
+                         (0,
+                          None,
+                          None,
+                          None))
+
+
+    def test_bad_parameters(self):
+
+        for query in ("",
+                      "?numbers=",
+                      "?numbers=7,x",
+                      "?numbers=1.5",
+                      "?numbers=1,2,3,4,5,6,7",
+                      "?numbers=0",
+                      "?numbers=53",
+                      "?numbers=7,7",
+                      "?numbers=51&era=49",
+                      "?numbers=7&era=51",
+                      "?numbers=7&include_bonus=yes"):
+            with self.subTest(query=query):
+                self.assertEqual(self.client.get(COMPANIONS_URL + query).status_code,
+                                 400)
+
+
+    def test_few_queries(self):
+
+        # draws + prefetched numbers, however many draws there are.
+        with self.assertNumQueries(2):
+            self.get("?numbers=7")
+
+
+    def test_no_draws(self):
+
+        LottoMaxDraw.objects.all().delete()
+        body = self.get("?numbers=7")
+        self.assertEqual((body["draws"], body["sample"], body["companions"]),
+                         (0,
+                          0,
                           []))

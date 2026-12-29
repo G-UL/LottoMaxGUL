@@ -16,7 +16,9 @@ from apps.draws.eras import ERAS
 from apps.draws.models import LottoMaxDraw
 from apps.draws.stats import (LINE_SIZE,
                               LOW_SAMPLE_EXPECTED,
+                              MAX_COMPANION_PICKS,
                               check,
+                              companions,
                               frequency,
                               gaps,
                               low_numbers,
@@ -30,6 +32,9 @@ MAIN_PICKS = 7
 WITH_BONUS_PICKS = 8
 BOOLEANS = {"true": True,
             "false": False}
+# Companions: with fewer draws than this in the sample, the page warns that it is noise
+# (see docs/SPEC.md, "Companion numbers").
+SMALL_SAMPLE_DRAWS = 30
 
 
 def parse_era(value,
@@ -110,6 +115,33 @@ def parse_line(value,
         raise ValidationError({name: "The numbers must all be different."})
 
     return sorted(value)
+
+
+def parse_picked(value,
+                 name="numbers"):
+    """Return value ("7,23") as 1 to MAX_COMPANION_PICKS different numbers from 1 to 52,
+    sorted, or raise a 400 error that says what is wrong."""
+
+    highest = max(ERAS)
+    parts = [part.strip() for part in value.split(",")]
+    if (not all(part.isdigit() for part in parts)):
+
+        raise ValidationError({name: "Send whole numbers separated by commas, e.g. 7,23."})
+
+    if (not 1 <= len(parts) <= MAX_COMPANION_PICKS):
+
+        raise ValidationError({name: f"Pick 1 to {MAX_COMPANION_PICKS} numbers, not {len(parts)}."})
+
+    numbers = [int(part) for part in parts]
+    if (not all(1 <= number <= highest for number in numbers)):
+
+        raise ValidationError({name: f"Every number must be from 1 to {highest}."})
+
+    if (len(set(numbers)) != len(numbers)):
+
+        raise ValidationError({name: "The numbers must all be different."})
+
+    return sorted(numbers)
 
 
 def counted_numbers(draw,
@@ -409,3 +441,51 @@ class PairsView(APIView):
                          "top": top,
                          "draws": len(data),
                          "pairs": [rounded(row) for row in rows]})
+
+
+class CompanionsView(APIView):
+    """GET /api/lotto-max/stats/companions/?numbers=7,23&era=&include_bonus=false
+
+    For every other number, how often it was drawn in the draws that had all the picked
+    numbers, next to what chance predicts (see stats.companions and docs/SPEC.md,
+    "Companion numbers").
+    """
+
+
+    def get(self,
+            request):
+
+        params = request.query_params
+        if ("numbers" not in params):
+
+            raise ValidationError({"numbers": f"Pick 1 to {MAX_COMPANION_PICKS} numbers, e.g. numbers=7,23."})
+
+        picked = parse_picked(params["numbers"])
+        era = (parse_era(params["era"]) if ("era" in params) else None)
+        include_bonus = parse_bool("include_bonus",
+                                   params.get("include_bonus",
+                                              "false"))
+        if (era and
+            era < picked[-1]):
+
+            raise ValidationError({"numbers": f"{picked[-1]} is not in the 1-{era} era."})
+
+        draws = LottoMaxDraw.objects.prefetch_related("numbers")
+        if (era):
+            draws = draws.filter(era=era)
+
+        data = [(draw.era,
+                 counted_numbers(draw,
+                                 include_bonus))
+                for draw in draws]
+        result = companions(data,
+                            picked,
+                            picks=(WITH_BONUS_PICKS if (include_bonus) else MAIN_PICKS))
+
+        return Response({"numbers": picked,
+                         "era": era,
+                         "include_bonus": include_bonus,
+                         "draws": len(data),
+                         "sample": result["draws"],
+                         "small_sample_below": SMALL_SAMPLE_DRAWS,
+                         "companions": [rounded(row) for row in result["numbers"]]})

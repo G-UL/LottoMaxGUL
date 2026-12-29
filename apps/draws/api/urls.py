@@ -4,6 +4,7 @@ from django.urls import path
 
 # App
 from apps.draws.api.apiviews import (CheckView,
+                                     CompanionsView,
                                      DrawListView,
                                      FrequencyView,
                                      GapsView,
@@ -23,6 +24,9 @@ urlpatterns = [
     path("draws/latest/",
          LatestDrawView.as_view(),
          name="draw-latest"),
+    path("stats/companions/",
+         CompanionsView.as_view(),
+         name="stats-companions"),
     path("stats/frequency/",
          FrequencyView.as_view(),
          name="stats-frequency"),
