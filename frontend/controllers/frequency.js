@@ -95,6 +95,52 @@
 		}
 
 
+		/*
+		 * Where a number's ratio usually lands by chance alone: 1 plus or minus two
+		 * standard deviations of its count, divided by its expected count. p is the
+		 * number's average chance per draw (expected / opportunities):
+		 * 1 ± 2 × √(opportunities × p × (1 − p)) / expected.
+		 */
+		function
+		normalRange(row)
+		{
+			var chance = row.expected / row.opportunities;
+			var spread = 2 * Math.sqrt(row.opportunities * chance * (1 - chance)) / row.expected;
+
+			return {high: 1 + spread,
+					low: Math.max(0,
+								  1 - spread)};
+		}
+
+
+		/*
+		 * Live numbers for the "How is this calculated?" panel: number 1 as the worked
+		 * example, its normal range, and the numbers outside their own normal range.
+		 */
+		function
+		explanation(data)
+		{
+			var example = data.numbers[0];
+			var outside = data.numbers.filter(
+				function (row)
+				{
+					var range = normalRange(row);
+
+					return row.ratio < range.low ||
+						   range.high < row.ratio;
+				}
+			);
+
+			return {example: example,
+					expectedOutside: Math.round(data.numbers.length / 20),
+					outside: outside,
+					picks: data.include_bonus ?
+						   8 :
+						   7,
+					range: normalRange(example)};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -102,8 +148,10 @@
 			[
 				"ERAS",
 				"LottoMaxApi",
+				"PROBABILITY_URL",
 				function (ERAS,
-						  LottoMaxApi)
+						  LottoMaxApi,
+						  PROBABILITY_URL)
 				{
 					var vm = this;
 					// Only the newest request may update the page (fast clicks).
@@ -114,12 +162,14 @@
 					vm.chart = "ratio";
 					vm.eras = ERAS;
 					vm.error = null;
+					vm.explain = null;
 					vm.filters = {era: "",
 								  includeBonus: false,
 								  last: null};
 					vm.labels = [];
 					vm.loading = false;
 					vm.lowSample = [];
+					vm.probabilityUrl = PROBABILITY_URL;
 					vm.result = null;
 					vm.showExpected = true;
 					vm.summary = "";
@@ -213,6 +263,9 @@
 						var numbers = data.numbers;
 						vm.result = data;
 						vm.summary = describe(data);
+						vm.explain = data.draws ?
+									 explanation(data) :
+									 null;
 						vm.labels = pluck(numbers,
 										  "number");
 						vm.lowSample = numbers.filter(

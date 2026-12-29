@@ -139,4 +139,77 @@
 				chart-series="frequency.count.series">
 		</canvas>
 	</section>
+
+	<details class="explain"
+			 ng-if="frequency.explain">
+		<summary>How is this calculated?</summary>
+
+		<h3>What it shows</h3>
+
+		<p>
+			How often each number was drawn, next to how often chance predicts, so numbers
+			from different ranges can be compared fairly.
+		</p>
+
+		<h3>How it is calculated</h3>
+
+		<p>
+			Take number {{frequency.explain.example.number}}. It could be drawn in
+			{{frequency.explain.example.opportunities | number}} of these draws. In a draw
+			from 1–N, {{frequency.explain.picks}} numbers are drawn, so each number has a
+			{{frequency.explain.picks}} ÷ N chance
+			<span ng-if="frequency.result.era">
+				({{frequency.explain.picks}} ÷ {{frequency.result.era}} =
+				{{frequency.explain.picks / frequency.result.era * 100 | number:2}}%).
+			</span>
+			<span ng-if="!frequency.result.era">
+				(N is 49, 50 or 52, depending on when the draw was).
+			</span>
+			Adding that chance up over those draws gives the expected count:
+			<strong>{{frequency.explain.example.expected | number:1}}</strong>.
+		</p>
+
+		<p>
+			It was drawn {{frequency.explain.example.count | number}} times, so its ratio is
+			{{frequency.explain.example.count | number}} ÷
+			{{frequency.explain.example.expected | number:1}} =
+			<strong>{{frequency.explain.example.ratio | number:2}}</strong>. A ratio of 1.0
+			means exactly as often as chance predicts.
+		</p>
+
+		<h3>How to read it</h3>
+
+		<p>
+			Counts wobble even when every draw is fair. For number
+			{{frequency.explain.example.number}}, a ratio between about
+			{{frequency.explain.range.low | number:3}} and
+			{{frequency.explain.range.high | number:3}} is normal: that is chance plus or
+			minus two standard deviations. About 1 number in 20 lands outside its own range
+			by luck, so about {{frequency.explain.expectedOutside}} of
+			{{frequency.result.numbers.length}} numbers are expected outside.
+			<span ng-if="frequency.explain.outside.length">
+				Outside now:
+				<span ng-repeat="row in frequency.explain.outside">{{row.number}}
+					({{row.ratio | number:3}}){{$last ? "." : ", "}}</span>
+			</span>
+			<span ng-if="!frequency.explain.outside.length">
+				Outside now: none.
+			</span>
+		</p>
+
+		<p>
+			The fewer the draws, the wider the range, which is why numbers expected fewer
+			than {{frequency.result.low_sample_below}} times are marked "too few draws to
+			judge". And a ratio describes the past only: in the next draw every number has
+			the same chance.
+		</p>
+
+		<p>
+			<a ng-href="{{frequency.probabilityUrl}}#3-expected-vs-observed"
+			   rel="noopener"
+			   target="_blank">
+				Learn more: expected vs observed
+			</a>
+		</p>
+	</details>
 </div>
