@@ -1,0 +1,97 @@
+<h1>Stats</h1>
+
+<p class="warning">Draws are independent. Past frequency does not predict future results.</p>
+
+<div aria-label="Section"
+	 class="section-switch
+			switch"
+	 role="group">
+	<button aria-pressed="{{stats.section === 'gaps'}}"
+			ng-class="{current: stats.section === 'gaps'}"
+			ng-click="stats.show('gaps')"
+			type="button">
+		Draws since last seen
+	</button>
+
+	<button aria-pressed="{{stats.section === 'shape'}}"
+			ng-class="{current: stats.section === 'shape'}"
+			ng-click="stats.show('shape')"
+			type="button">
+		Shape of draws
+	</button>
+
+	<button aria-pressed="{{stats.section === 'pairs'}}"
+			ng-class="{current: stats.section === 'pairs'}"
+			ng-click="stats.show('pairs')"
+			type="button">
+		Pairs
+	</button>
+</div>
+
+<form class="filters"
+	  name="filterForm"
+	  ng-submit="filterForm.$valid && stats.apply()">
+	<label>
+		Era
+		<select ng-model="stats.filters.era"
+				ng-options="era.value as era.label for era in stats.eras">
+		</select>
+	</label>
+
+	<label ng-if="stats.usesLast()">
+		Last N draws
+		<input min="1"
+			   ng-model="stats.filters.last"
+			   placeholder="All"
+			   step="1"
+			   type="number" />
+	</label>
+
+	<label class="checkbox"
+		   ng-if="stats.usesBonus()">
+		<input ng-model="stats.filters.includeBonus"
+			   type="checkbox" />
+		Include bonus number
+	</label>
+
+	<button ng-disabled="filterForm.$invalid"
+			type="submit">
+		Apply
+	</button>
+
+	<button ng-click="stats.reset()"
+			type="button">
+		Reset
+	</button>
+</form>
+
+<div>
+	<p class="warning"
+	   ng-bind="stats.error"
+	   ng-if="stats.error">
+	</p>
+
+	<p class="loader"
+	   ng-if="stats.loading"
+	   role="status">
+		Loading stats…
+	</p>
+</div>
+
+<div ng-if="stats.result">
+	<p class="muted"
+	   ng-bind="stats.summary">
+	</p>
+
+	<section ng-if="stats.section === 'gaps'">
+		<h2>Draws since last seen</h2>
+	</section>
+
+	<section ng-if="stats.section === 'shape'">
+		<h2>Shape of draws</h2>
+	</section>
+
+	<section ng-if="stats.section === 'pairs'">
+		<h2>Pairs</h2>
+	</section>
+</div>

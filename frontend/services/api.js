@@ -129,6 +129,17 @@
 							return get("stats/frequency/",
 									   params);
 						},
+						/*
+						 * Draws since each number last appeared: {era, include_bonus, draws,
+						 * newest, numbers: [{number, draws_since, last_seen, possible,
+						 * longest, chance, expected_gap}]}.
+						 * params: era, include_bonus.
+						 */
+						gaps: function (params)
+						{
+							return get("stats/gaps/",
+									   params);
+						},
 						latestDraw: function ()
 						{
 							return get("draws/latest/");
@@ -143,6 +154,28 @@
 						{
 							return get("stats/odds/",
 									   {pool: pool});
+						},
+						/*
+						 * How often each pair was drawn together, most often first:
+						 * {era, last, top, draws, pairs: [{first, second, count,
+						 * opportunities, expected, ratio}]}.
+						 * params: era, last, top (all pairs without it).
+						 */
+						pairs: function (params)
+						{
+							return get("stats/pairs/",
+									   params);
+						},
+						/*
+						 * Sum, odd/even, low/high and numbers in a row next to chance:
+						 * {era, last, draws, low_up_to, sum: {average, expected_average,
+						 * buckets}, odd, low, consecutive}.
+						 * params: era, last.
+						 */
+						summary: function (params)
+						{
+							return get("stats/summary/",
+									   params);
 						}
 					};
 				}

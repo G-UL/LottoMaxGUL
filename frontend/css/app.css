@@ -311,6 +311,13 @@ select
 }
 
 
+/* A switch that picks a page section (Stats), above that section's filters. */
+.section-switch
+{
+	margin-bottom: 1rem;
+}
+
+
 .pager .current,
 .switch .current
 {
