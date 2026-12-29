@@ -16,6 +16,7 @@ parameters. Examples below use real data (dataset version 13, 1,297 draws up to 
 | [`stats/odds/`](#get-statsodds) | The chance of matching 0–7 numbers with one line |
 | [`stats/gaps/`](#get-statsgaps) | Draws since each number last appeared, and how unusual that gap is |
 | [`stats/summary/`](#get-statssummary) | Sum, odd/even, low/high and numbers in a row, next to chance |
+| [`stats/pairs/`](#get-statspairs) | How often each pair of numbers was drawn together, next to chance |
 | [`check/`](#post-check) (POST) | How one line of 7 numbers did in every past draw |
 
 ## Errors
@@ -257,6 +258,48 @@ GET /api/lotto-max/stats/summary/
 
 Values are rounded to 4 decimals, so tiny expected counts (the extreme sums) show as `0.0`.
 
+## GET `stats/pairs/`
+
+How often each pair of numbers was drawn together, next to what chance predicts. Main
+numbers only. A pair only counts in draws whose number range includes both numbers (pairs
+with 51 or 52 only from 2026-04-14 on).
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `era` | all | Only draws from one number range: 49, 50 or 52 |
+| `last` | all | Only the newest N draws (after the `era` filter) |
+| `top` | all | Only the first N pairs. Without it, every pair is returned (1,326 for 1–52, about 135 KB) |
+
+Pairs come most often together first; a tie goes to the higher `ratio` (the same count
+from fewer chances), then to the lower numbers.
+
+```
+GET /api/lotto-max/stats/pairs/?top=3
+```
+
+```json
+{
+  "era": null, "last": null, "top": 3, "draws": 1297,
+  "pairs": [
+    {"first": 7, "second": 18, "count": 42, "opportunities": 1297, "expected": 22.4996, "ratio": 1.8667},
+    {"first": 18, "second": 19, "count": 38, "opportunities": 1297, "expected": 22.4996, "ratio": 1.6889},
+    {"first": 31, "second": 39, "count": 38, "opportunities": 1297, "expected": 22.4996, "ratio": 1.6889}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `first`, `second` | The two numbers, `first` < `second` |
+| `count` | Draws in which both were among the 7 main numbers |
+| `opportunities` | Draws in which both could have been drawn |
+| `expected` | What chance predicts: each of those draws adds `21 / C(N, 2)`, since 7 numbers hold C(7, 2) = 21 of the C(N, 2) possible pairs (1 in 63 for 1–52) |
+| `ratio` | `count / expected`: 1.0 = as chance predicts |
+
+Each pair expects only about 22 appearances over all draws (about 1 for a pair with 51 or
+52), so counts vary a lot by chance alone. With 1,326 pairs, some will always look unusual:
+a high ratio is not a sign that two numbers belong together.
+
 ## POST `check/`
 
 Compares one line of 7 numbers with every past draw. Nothing is stored. The answer says how
@@ -317,4 +360,4 @@ the Django admin.
 
 ## Coming later
 
-From `docs/SPEC.md`: `stats/pairs/` and `stats/companions/` (Phase 4).
+From `docs/SPEC.md`: `stats/companions/` (Phase 4).
