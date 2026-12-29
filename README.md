@@ -23,6 +23,9 @@ Available now (open http://localhost:8000 after the quick start):
 
 Lottery draws are independent random events. Past frequency does not make any number more or less likely to be drawn.
 
+How every "chance predicts" number is worked out, with examples from the real draws:
+[docs/PROBABILITY.md](docs/PROBABILITY.md).
+
 ## Quick start
 
 With Docker:
@@ -55,7 +58,8 @@ command, its options and the data files.
 
 ## API
 
-The REST API lives under `/api/lotto-max/` (draws, latest draw, number frequency, odds).
+The REST API lives under `/api/lotto-max/` (draws, latest draw, number frequency, odds,
+gaps, summary, pairs, companions, and checking a line).
 See [docs/API.md](docs/API.md) for every endpoint, its parameters and example responses.
 
 ## Data and attribution
