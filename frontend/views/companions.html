@@ -110,4 +110,21 @@
 		<strong>{{companions.result.sample | number}}</strong> of
 		{{companions.result.draws | number}} draws.
 	</p>
+
+	<div ng-if="companions.result.sample">
+		<p class="muted">
+			Bars: how often each number was drawn in those draws. Line: what chance
+			predicts, about {{companions.chart.chance}}%
+			for every number. Your numbers have no bar.
+		</p>
+
+		<canvas class="chart
+					   chart-bar"
+				chart-data="companions.chart.data"
+				chart-dataset-override="companions.chart.datasetOverride"
+				chart-labels="companions.chart.labels"
+				chart-options="companions.chart.options"
+				chart-series="companions.chart.series">
+		</canvas>
+	</div>
 </div>

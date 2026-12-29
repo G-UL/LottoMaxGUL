@@ -11,6 +11,10 @@
 		var HIGHEST = 52;
 		// Must match MAX_COMPANION_PICKS in apps/draws/stats.py.
 		var MAX_PICKS = 6;
+		// Colours: --accent and --bonus in css/app.css.
+		var ACCENT = "#2F5D8A";
+		var ACCENT_HOVER = "#24486B";
+		var EXPECTED = "#B7791F";
 
 
 		/*
@@ -29,6 +33,141 @@
 		}
 
 
+		/*
+		 * A rate (0.204) as a percentage for the chart (20.4), or null for no bar.
+		 */
+		function
+		percent(rate)
+		{
+			if (rate === null)
+			{
+				return null;
+			}
+
+			return Math.round(rate * 1000) / 10;
+		}
+
+
+		/*
+		 * The chart for one API response: a bar per number from 1 to the highest in play
+		 * (none for the picked numbers), and the gold line chance predicts. Series 0 is
+		 * the line, first so Chart.js 2 draws it on top.
+		 */
+		function
+		companionsChart(data)
+		{
+			var byNumber = {};
+			var highest = 0;
+			var labels = [];
+			var number;
+			data.companions.forEach(
+				function (row)
+				{
+					byNumber[row.number] = row;
+					highest = Math.max(highest,
+									   row.number);
+				}
+			);
+			for (number = 1; number <= highest; number++)
+			{
+				labels.push(number);
+			}
+
+			/*
+			 * One value per label; null where the number is picked.
+			 */
+			function
+			values(key)
+			{
+				return labels.map(
+					function (label)
+					{
+						return byNumber[label] ?
+							   percent(byNumber[label][key]) :
+							   null;
+					}
+				);
+			}
+
+
+			return {
+				// Chance for the lowest companion number (51 and 52 differ a little
+				// across eras, so the page says "about").
+				chance: percent(data.companions[0].expected_rate),
+				data: [values("expected_rate"),
+					   values("rate")],
+				datasetOverride: [{backgroundColor: EXPECTED,
+								   borderColor: EXPECTED,
+								   borderWidth: 2,
+								   fill: false,
+								   pointRadius: 0,
+								   spanGaps: true,
+								   steppedLine: "middle",
+								   type: "line"},
+								  {backgroundColor: ACCENT,
+								   borderWidth: 0,
+								   hoverBackgroundColor: ACCENT_HOVER,
+								   type: "bar"}],
+				labels: labels,
+				options: {
+					legend: {display: false},
+					scales: {
+						// autoSkip: false shows all numbers.
+						xAxes: [{scaleLabel: {display: true,
+											  labelString: "Number"},
+								 ticks: {autoSkip: false,
+										 fontSize: 10,
+										 maxRotation: 0}}],
+						yAxes: [{scaleLabel: {display: true,
+											  labelString: "% of those draws"},
+								 ticks: {beginAtZero: true}}]
+					},
+					tooltips: {
+						callbacks: {
+							label: function (item)
+							{
+								var row = byNumber[labels[item.index]];
+								if (!row)
+								{
+									return "One of your numbers";
+								}
+
+								if (item.datasetIndex === 0)
+								{
+									return "Chance predicts " + row.expected.toFixed(1) +
+										   " (" + percent(row.expected_rate) + "%)";
+								}
+
+								return "Drawn with yours in " + row.count + " of " + row.draws +
+									   " draws (" + percent(row.rate) + "%)";
+							},
+							title: function (items)
+							{
+								return "Number " + items[0].xLabel;
+							}
+						},
+						// Only one line for a picked number (no bar, no expected value).
+						filter: function (item)
+						{
+							return Boolean(byNumber[labels[item.index]]) ||
+								   item.datasetIndex === 1;
+						},
+						// Last dataset first: the bar above the line.
+						itemSort: function (a,
+											b)
+						{
+							return b.datasetIndex - a.datasetIndex;
+						},
+						// One tooltip per number, even with two datasets.
+						mode: "index"
+					}
+				},
+				series: ["Chance predicts",
+						 "Drawn with yours"]
+			};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -43,6 +182,7 @@
 					// Only the newest request may update the page (fast clicks).
 					var requestId = 0;
 					vm.eras = ERAS;
+					vm.chart = null;
 					vm.error = null;
 					vm.filters = {era: "",
 								  includeBonus: false};
@@ -84,6 +224,7 @@
 								}
 
 								vm.result = data;
+								vm.chart = companionsChart(data);
 							},
 							function
 							errorCallback(message)
