@@ -17,6 +17,7 @@ parameters. Examples below use real data (dataset version 13, 1,297 draws up to 
 | [`stats/gaps/`](#get-statsgaps) | Draws since each number last appeared, and how unusual that gap is |
 | [`stats/summary/`](#get-statssummary) | Sum, odd/even, low/high and numbers in a row, next to chance |
 | [`stats/pairs/`](#get-statspairs) | How often each pair of numbers was drawn together, next to chance |
+| [`stats/companions/`](#get-statscompanions) | For 1–6 picked numbers: how often each other number was drawn with them, next to chance |
 | [`check/`](#post-check) (POST) | How one line of 7 numbers did in every past draw |
 
 ## Errors
@@ -300,6 +301,67 @@ Each pair expects only about 22 appearances over all draws (about 1 for a pair w
 52), so counts vary a lot by chance alone. With 1,326 pairs, some will always look unusual:
 a high ratio is not a sign that two numbers belong together.
 
+## GET `stats/companions/`
+
+Pick 1 to 6 numbers. For every other number, how often it was drawn in the draws that had
+**all** the picked numbers (the sample), next to what chance predicts. A number only counts
+in the sample draws whose number range includes it (51 and 52 from 2026-04-14 on).
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `numbers` | (required) | 1 to 6 different numbers from 1 to 52, separated by commas, e.g. `7,18` |
+| `era` | all | Only draws from one number range: 49, 50 or 52 |
+| `include_bonus` | `false` | `true` also counts the bonus number (8 numbers per draw) |
+
+```
+GET /api/lotto-max/stats/companions/?numbers=7,18
+```
+
+```json
+{
+  "numbers": [7, 18], "era": null, "include_bonus": false,
+  "draws": 1297, "sample": 42, "small_sample_below": 30,
+  "companions": [
+    {"number": 1, "count": 5, "draws": 42, "rate": 0.119, "expected": 4.4021,
+     "expected_rate": 0.1048, "ratio": 1.1358},
+    "...",
+    {"number": 5, "count": 9, "draws": 42, "rate": 0.2143, "expected": 4.4021,
+     "expected_rate": 0.1048, "ratio": 2.0445},
+    "...",
+    {"number": 52, "count": 1, "draws": 2, "rate": 0.5, "expected": 0.2,
+     "expected_rate": 0.1, "ratio": 5.0}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `numbers` | The picked numbers, sorted |
+| `draws` | Draws looked at (after the `era` filter) |
+| `sample` | Draws that had all the picked numbers |
+| `small_sample_below` | Below this `sample`, the page warns that the result is noise |
+| `companions` | One row per other number, from 1 to the highest number in play |
+| `count` | Sample draws in which this number was drawn too |
+| `draws` (row) | Sample draws in which this number could be drawn |
+| `rate` | `count / draws` (`null` when `draws` is 0) |
+| `expected` | What chance predicts: each of those draws adds `(7 − k) / (N − k)` for k picked numbers, e.g. 6/51 ≈ 11.8% for one number in 1–52 (`(8 − k) / (N − k)` with the bonus) |
+| `expected_rate` | `expected / draws` |
+| `ratio` | `count / expected`: 1.0 = as chance predicts |
+
+The sample shrinks fast: about 1 draw in 7 has a given number, so one picked number gives a
+sample of about 180 draws, two give about 22 and three only about 2. With a small sample, a
+companion drawn 2 or 3 times already looks far above chance, as 52 does above (1 of 2
+draws). That is noise, not a pattern.
+
+| Problem | 400 message for `numbers` |
+|---|---|
+| Missing | `Pick 1 to 6 numbers, e.g. numbers=7,23.` |
+| Not whole numbers (`7,x`, `1.5`, empty) | `Send whole numbers separated by commas, e.g. 7,23.` |
+| 7 or more | `Pick 1 to 6 numbers, not 7.` |
+| 0 or 53 | `Every number must be from 1 to 52.` |
+| A number twice | `The numbers must all be different.` |
+| Outside the `era` (e.g. 51 with `era=49`) | `51 is not in the 1-49 era.` |
+
 ## POST `check/`
 
 Compares one line of 7 numbers with every past draw. Nothing is stored. The answer says how
@@ -357,7 +419,3 @@ Errors (400, with the field `numbers`):
 
 The API has no login, so `POST` needs no CSRF token, even in a browser that is logged in to
 the Django admin.
-
-## Coming later
-
-From `docs/SPEC.md`: `stats/companions/` (Phase 4).
