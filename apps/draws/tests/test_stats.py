@@ -15,6 +15,7 @@ from apps.draws.stats import (check,
                               no_consecutive_chance,
                               odd_numbers,
                               odds,
+                              pairs,
                               sum_distribution,
                               summary)
 
@@ -724,3 +725,91 @@ class SummaryTests(SimpleTestCase):
         self.assertEqual(result["consecutive"],
                          {"draws": 0,
                           "expected": 0.0})
+
+
+# pairs(): (era, main) per draw. 1 and 2 are together in all three draws.
+PAIR_DRAWS = [(49,
+               ONE_TO_SEVEN),
+              (52,
+               [1,
+                2,
+                10,
+                11,
+                12,
+                51,
+                52]),
+              (50,
+               [1,
+                2,
+                20,
+                21,
+                22,
+                23,
+                50])]
+
+
+def pair_chance(era):
+    """Chance that a given pair is drawn together in one draw from 1..era."""
+
+    return comb(7,
+                2) / comb(era,
+                          2)
+
+
+class PairsTests(SimpleTestCase):
+
+    def setUp(self):
+
+        self.rows = {(row["first"], row["second"]): row for row in pairs(PAIR_DRAWS)}
+
+
+    def test_every_pair_in_order(self):
+
+        self.assertEqual(list(self.rows),
+                         list(combinations(range(1,
+                                                 53),
+                                           2)))
+
+
+    def test_pair_in_every_draw(self):
+
+        row = self.rows[(1,
+                         2)]
+        self.assertEqual((row["count"], row["opportunities"]),
+                         (3,
+                          3))
+        expected = pair_chance(49) + pair_chance(52) + pair_chance(50)
+        self.assertAlmostEqual(row["expected"],
+                               expected)
+        self.assertAlmostEqual(row["ratio"],
+                               3 / expected)
+
+
+    def test_only_draws_with_both_numbers_possible(self):
+
+        # 50 joined in 2019, 51 and 52 in 2026.
+        self.assertEqual({pair: self.rows[pair]["opportunities"] for pair in ((1, 50),
+                                                                              (1, 51),
+                                                                              (51, 52))},
+                         {(1, 50): 2,
+                          (1, 51): 1,
+                          (51, 52): 1})
+        self.assertAlmostEqual(self.rows[(51, 52)]["expected"],
+                               pair_chance(52))
+        self.assertEqual(self.rows[(51, 52)]["count"],
+                         1)
+
+
+    def test_counts_and_expected_add_up(self):
+
+        # Every draw holds 21 pairs, and chance spreads those 21 over the possible pairs.
+        self.assertEqual(sum(row["count"] for row in self.rows.values()),
+                         21 * 3)
+        self.assertAlmostEqual(sum(row["expected"] for row in self.rows.values()),
+                               21 * 3)
+
+
+    def test_no_draws(self):
+
+        self.assertEqual(pairs([]),
+                         [])

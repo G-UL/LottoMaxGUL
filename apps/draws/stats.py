@@ -6,6 +6,7 @@ Each function's docstring gives the exact shape it expects.
 """
 # Python
 from collections import Counter
+from itertools import combinations
 from math import comb
 
 
@@ -360,3 +361,48 @@ def summary(draws):
                     for k in range(LINE_SIZE + 1)],
             "consecutive": {"draws": consecutive,
                             "expected": expected_consecutive}}
+
+
+def pairs(draws):
+    """How often each pair of numbers was drawn together, next to what chance predicts.
+
+    draws are (era, main) pairs, main being the 7 main numbers. A pair only counts in
+    draws whose era includes both numbers (so pairs with 51 or 52 only from 2026-04-14).
+    In a draw from 1..era, the 7 numbers hold C(7, 2) = 21 of the C(era, 2) possible
+    pairs, so each possible pair is together with chance 21 / C(era, 2).
+    Returns one dict per pair (first < second), ordered by first then second:
+    first, second, count, opportunities (draws where both could be drawn), expected
+    and ratio (count / expected, 1.0 = as chance predicts).
+    """
+
+    draws = list(draws)
+    per_era = Counter(era for era, main in draws)
+    together = Counter()
+    for era, main in draws:
+        together.update(combinations(sorted(main),
+                                     2))
+
+    highest = max(per_era,
+                  default=0)
+    rows = []
+    for first in range(1,
+                       highest + 1):
+        for second in range(first + 1,
+                            highest + 1):
+            possible = {era: total
+                        for era, total in per_era.items()
+                        if (second <= era)}
+            expected = sum(total * comb(LINE_SIZE,
+                                        2) / comb(era,
+                                                  2)
+                           for era, total in possible.items())
+            count = together[(first,
+                              second)]
+            rows.append({"first": first,
+                         "second": second,
+                         "count": count,
+                         "opportunities": sum(possible.values()),
+                         "expected": expected,
+                         "ratio": count / expected})
+
+    return rows
