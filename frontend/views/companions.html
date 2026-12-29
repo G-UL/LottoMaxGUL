@@ -126,5 +126,78 @@
 				chart-options="companions.chart.options"
 				chart-series="companions.chart.series">
 		</canvas>
+
+		<details class="explain">
+			<summary>How is this calculated?</summary>
+
+			<h3>What it shows</h3>
+
+			<p>
+				Of the {{companions.result.sample | number}}
+				{{companions.result.sample === 1 ? "draw" : "draws"}} that had
+				{{companions.pickedList()}}, how many also had each other number.
+			</p>
+
+			<h3>How it is calculated</h3>
+
+			<p>
+				Take {{companions.explain.example.number}}, the number drawn most often with
+				yours: it was in {{companions.explain.example.count}} of those
+				{{companions.explain.example.draws}} draws, which is
+				{{companions.explain.example.count}} ÷ {{companions.explain.example.draws}} =
+				<strong>{{companions.explain.example.rate * 100 | number:1}}%</strong>.
+			</p>
+
+			<p>
+				Chance: a draw that has your {{companions.explain.k}}
+				{{companions.explain.k === 1 ? "number" : "numbers"}} draws its other
+				{{companions.explain.picks - companions.explain.k}} from the
+				{{companions.explain.highest - companions.explain.k}} numbers left, so every
+				other number is in it with chance
+				({{companions.explain.picks}} − {{companions.explain.k}}) ÷
+				({{companions.explain.highest}} − {{companions.explain.k}}) =
+				{{(companions.explain.picks - companions.explain.k) / (companions.explain.highest - companions.explain.k) * 100 | number:1}}%.
+				<span ng-if="!companions.result.era">
+					Older draws used 1–49 or 1–50, so each draw adds the chance of its own
+					range.
+				</span>
+				For {{companions.explain.example.number}} that adds up to
+				{{companions.explain.example.expected | number:1}} draws
+				(<strong>{{companions.explain.example.expected_rate * 100 | number:1}}%</strong>),
+				and {{companions.explain.example.rate * 100 | number:1}}% ÷
+				{{companions.explain.example.expected_rate * 100 | number:1}}% gives a ratio
+				of {{companions.explain.example.ratio | number:2}}.
+			</p>
+
+			<h3>How to read it</h3>
+
+			<p ng-if="!companions.isSmallSample()">
+				Even when nothing but chance is at work, the bars wobble around the line.
+				With {{companions.result.sample | number}} draws, a bar anywhere between
+				about {{companions.explain.low | number:1}}% and
+				{{companions.explain.high | number:1}}% is normal. That range is the chance
+				plus or minus two standard deviations; about 1 number in 20 lands outside it
+				by luck, so with {{companions.result.companions.length}} numbers, two or three
+				bars outside it are expected too.
+			</p>
+
+			<p ng-if="companions.isSmallSample()">
+				With only {{companions.result.sample}}
+				{{companions.result.sample === 1 ? "draw" : "draws"}}, a bar can only be 0%,
+				{{100 / companions.result.sample | number:0}}%,
+				{{200 / companions.result.sample | number:0}}%… (steps of 1 ÷
+				{{companions.result.sample}}), while chance predicts about
+				{{companions.chart.chance}}%. So bars far above or below the line are what
+				chance looks like with so few draws.
+			</p>
+
+			<p>
+				<span ng-if="!companions.isSmallSample()">
+					The fewer the draws, the wider that range.
+				</span>
+				Whatever the bars show, every number has the same chance in the next draw:
+				past companions do not make a number more likely.
+			</p>
+		</details>
 	</div>
 </div>

@@ -168,6 +168,43 @@
 		}
 
 
+		/*
+		 * Live numbers for the "How is this calculated?" panel:
+		 * - example: the number drawn most often with the picked ones
+		 * - k, picks, highest: for the formula (picks - k) / (highest - k)
+		 * - low, high: where a bar usually lands by chance alone, the chance plus or
+		 *   minus two standard deviations of a rate over the sample:
+		 *   p ± 2 × √(p × (1 − p) ÷ n)
+		 */
+		function
+		explanation(data)
+		{
+			var example = data.companions.reduce(
+				function (best,
+						  row)
+				{
+					return (best.count < row.count) ?
+						   row :
+						   best;
+				}
+			);
+			var chance = example.expected_rate;
+			var spread = 2 * Math.sqrt(chance * (1 - chance) / example.draws);
+
+			return {example: example,
+					high: percent(Math.min(1,
+										   chance + spread)),
+					highest: data.era ||
+							 HIGHEST,
+					k: data.numbers.length,
+					low: percent(Math.max(0,
+										  chance - spread)),
+					picks: data.include_bonus ?
+						   8 :
+						   7};
+		}
+
+
 		angular.module(
 			"lottoMax"
 		).controller(
@@ -184,6 +221,7 @@
 					vm.eras = ERAS;
 					vm.chart = null;
 					vm.error = null;
+					vm.explain = null;
 					vm.filters = {era: "",
 								  includeBonus: false};
 					vm.loading = false;
@@ -225,6 +263,9 @@
 
 								vm.result = data;
 								vm.chart = companionsChart(data);
+								vm.explain = data.sample ?
+											 explanation(data) :
+											 null;
 							},
 							function
 							errorCallback(message)
@@ -329,23 +370,36 @@
 
 
 					/*
-					 * "7 was", "7 and 18 were both", "7, 18 and 30 were all": the start
-					 * of the sentence about the sample.
+					 * "7", "7 and 18", "7, 18 and 30": the picked numbers of the result.
 					 */
-					vm.pickedText = function ()
+					vm.pickedList = function ()
 					{
 						var numbers = vm.result.numbers;
 						var last = numbers[numbers.length - 1];
 						if (numbers.length === 1)
 						{
-							return last + " was";
+							return String(last);
 						}
 
 						return numbers.slice(0,
-											 -1).join(", ") +
-								" and " +
-								last +
-							   (numbers.length === 2 ?
+											 -1).join(", ") + " and " + last;
+					};
+
+
+					/*
+					 * "7 was", "7 and 18 were both", "7, 18 and 30 were all": the start
+					 * of the sentence about the sample.
+					 */
+					vm.pickedText = function ()
+					{
+						var count = vm.result.numbers.length;
+						if (count === 1)
+						{
+							return vm.pickedList() + " was";
+						}
+
+						return vm.pickedList() +
+							   (count === 2 ?
 								" were both" :
 								" were all");
 					};

@@ -461,6 +461,32 @@ select
 }
 
 
+/* "How is this calculated?": a panel that opens on click (<details>). */
+.explain
+{
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 4px;
+	margin: 1rem 0;
+	padding: 0.5rem 1rem;
+}
+
+
+.explain h3
+{
+	font-size: 1rem;
+	margin: 1rem 0 0.25rem;
+}
+
+
+.explain summary
+{
+	color: var(--accent);
+	cursor: pointer;
+	font-weight: 600;
+}
+
+
 /* A warning that cannot be missed (companions page): stronger than .warning. */
 .alert
 {
