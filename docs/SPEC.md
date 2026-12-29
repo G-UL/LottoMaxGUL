@@ -136,7 +136,10 @@ The warning must be impossible to miss:
 - A prominent warning banner (warning colour, icon, bold text) **above** the chart, not in the footer.
 - It cannot be dismissed, and it updates live with the sample size ("Based on only 3 draws").
 - Always visible on this page, even with large samples (shortened to the independence notice).
-- When the sample is below 30, the bars are drawn faded/hatched and labelled "for fun only".
+- The messages: no picks yet → "The more numbers you pick, the fewer draws had them all…";
+  never drawn together → "These numbers were never drawn together"; sample below 30 →
+  "Based on only N draws: this is noise, not a pattern."; otherwise "Based on N draws."
+- Bars are **not** faded (same as the frequency page): the banner carries the warning.
 
 ## Frontend views (AngularJS, ngRoute)
 
@@ -170,8 +173,13 @@ The warning must be impossible to miss:
    - **Pairs**: switch Heatmap | Most often together. Heatmap: 52×52 squares coloured by
      ratio (blue below 1, gold above), hover for the pair. Table: the top 20 pairs. Both
      explain that with 1,326 pairs some always look unusual by chance
-7. **`#!/companions`**: pick 1–6 numbers → bar chart of each companion number's observed rate,
-   expected-rate reference line, sample size and small-sample warning
+7. **`#!/companions`**: pick 1–6 numbers (loads on every pick; filters era and include bonus,
+   numbers outside the chosen era are disabled) → the warning banner above, a sentence with
+   the sample size, a bar chart of each companion number's rate (%) with the gold
+   expected-rate line (picked numbers have no bar), and a "How is this calculated?" panel
+   (`<details>`, closed by default) with live numbers: what it shows, the worked formula for
+   the most frequent companion, and how to read it (the normal range p ± 2 standard
+   deviations, or the 1 ÷ N steps when the sample is below 30)
 8. **(Later) `#!/simulator`**: "What if I bought a $6 ticket every week for N years?" random simulation
 
 Every page footer: attribution, unofficial notice, independence notice (see CLAUDE.md).

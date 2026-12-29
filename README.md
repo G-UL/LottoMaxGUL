@@ -18,10 +18,8 @@ Available now (open http://localhost:8000 after the quick start):
   - pairs: a heatmap of every pair and the pairs seen together most often
 - **Odds**: the chance of matching 0-7 numbers in the 1-49, 1-50 and 1-52 formats
 - **Check**: pick 7 numbers and see how they would have done in every past draw
-
-Planned:
-
-- Companion numbers: pick numbers and see which others were drawn with them
+- **Companions**: pick 1-6 numbers and see how often each other number was drawn with
+  them, next to chance, with a clear warning when the sample is too small to mean anything
 
 Lottery draws are independent random events. Past frequency does not make any number more or less likely to be drawn.
 
