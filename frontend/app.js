@@ -26,6 +26,10 @@
 			  value: "50"},
 			 {label: "1–49 (2009-09-25 to 2019-05-13)",
 			  value: "49"}]
+		).constant(
+			// docs/PROBABILITY.md on GitHub: "Learn more" links add a #section.
+			"PROBABILITY_URL",
+			"https://github.com/G-UL/LottoMaxGUL/blob/main/docs/PROBABILITY.md"
 		).config([
 			"$routeProvider",
 			function ($routeProvider)

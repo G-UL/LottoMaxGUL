@@ -212,8 +212,10 @@
 			[
 				"ERAS",
 				"LottoMaxApi",
+				"PROBABILITY_URL",
 				function (ERAS,
-						  LottoMaxApi)
+						  LottoMaxApi,
+						  PROBABILITY_URL)
 				{
 					var vm = this;
 					// Only the newest request may update the page (fast clicks).
@@ -228,6 +230,7 @@
 					vm.maxPicks = MAX_PICKS;
 					vm.numbers = allNumbers();
 					vm.picked = [];
+					vm.probabilityUrl = PROBABILITY_URL;
 					vm.result = null;
 
 
