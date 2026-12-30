@@ -44,7 +44,7 @@ this file: the screens live in frontend/views/ and are served as static files.
 			<div ng-view></div>
 		</main>
 
-		<footer>
+		<footer ng-controller="FooterController as footer">
 			<p>
 				Data: <a href="https://lottizen.com"
 						 rel="noopener">Lottizen (https://lottizen.com)</a>,
@@ -52,6 +52,10 @@ this file: the screens live in frontend/views/ and are served as static files.
 						 rel="noopener">CC BY 4.0</a>.
 
 				Winning numbers originally published by OLG, BCLC, WCLC, Loto-Québec and Atlantic Lottery.
+			</p>
+
+			<p ng-bind="footer.dataText"
+			   ng-if="footer.dataText">
 			</p>
 
 			<p>Unofficial project. Not affiliated with or endorsed by OLG, BCLC or any lottery operator.</p>
@@ -69,6 +73,7 @@ this file: the screens live in frontend/views/ and are served as static files.
 		<script src="{% static 'controllers/check.js' %}"></script>
 		<script src="{% static 'controllers/companions.js' %}"></script>
 		<script src="{% static 'controllers/draws.js' %}"></script>
+		<script src="{% static 'controllers/footer.js' %}"></script>
 		<script src="{% static 'controllers/frequency.js' %}"></script>
 		<script src="{% static 'controllers/home.js' %}"></script>
 		<script src="{% static 'controllers/nav.js' %}"></script>
