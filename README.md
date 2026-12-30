@@ -56,6 +56,15 @@ python manage.py runserver
 It is safe to run again at any time. `validate_draws` then checks the imported data. See [docs/DATA.md](docs/DATA.md#commands) for every
 command, its options and the data files.
 
+To update later, one command downloads the newest data (if any), imports and validates it:
+
+```bash
+scripts/update_draws.sh     # or: docker compose run --rm web python manage.py update_draws
+```
+
+A server can run it weekly from cron; see
+[docs/DATA.md, "Scheduled update"](docs/DATA.md#scheduled-update).
+
 ## API
 
 The REST API lives under `/api/lotto-max/` (draws, latest draw, number frequency, odds,

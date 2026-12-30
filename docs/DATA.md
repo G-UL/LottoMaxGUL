@@ -82,7 +82,8 @@ docker compose run --rm web python manage.py import_kaggle \
   --path data/raw/kagglehub/datasets/lottizen/canada-lottery-draw-history/versions/13
 ```
 
-The weekly update (Phase 5) runs the same command from cron.
+To update an existing database later, `update_draws` (below) does the download, the import,
+the validation and the cleanup in one step.
 
 ### `validate_draws`: check the imported data
 
@@ -117,6 +118,89 @@ All checks passed.
 
 When something is wrong, each problem is printed on its own line and the command fails
 (exit code 1), so a cron job or script can notice.
+
+### `update_draws`: update in one step
+
+```bash
+docker compose run --rm web python manage.py update_draws
+```
+
+1. Asks Kaggle for the newest dataset version and downloads it if it is new (otherwise it
+   uses the cache).
+2. Runs `import_kaggle` and then `validate_draws` on that one folder.
+3. Only if both succeed, deletes old downloaded versions, keeping the newest 2 (each is
+   about 10 MB). A failed run keeps everything, so the failing version can be inspected.
+
+| Option | Meaning |
+|---|---|
+| `--path DIR` | Use an already-downloaded dataset folder (no download, nothing deleted) |
+| `--keep N` | How many downloaded versions to keep (default 2) |
+
+It fails (exit code 1) when the import or a validation check fails.
+
+## Scheduled update
+
+Lottizen publishes a new dataset version **once a week**, on a day between Wednesday and
+Saturday at about 09:40 Toronto time (versions 9 to 14, 2026-11-18 to 2026-12-26). A run
+every **Sunday** therefore always picks up that week's update.
+
+### The script
+
+`scripts/update_draws.sh` runs `update_draws` in the `web` container and adds what a
+scheduled job needs:
+
+- writes timestamped lines and the command's output to `logs/update.log` (gitignored)
+- a lock (`logs/update.lock`), so two runs never overlap
+- finds `docker` even with cron's almost empty `PATH`
+- exits with the command's exit code
+
+```bash
+scripts/update_draws.sh               # update now, on any machine
+scripts/update_draws.sh --scheduled   # what cron runs: only where .env has SCHEDULED_UPDATE=on
+```
+
+The `--scheduled` switch keeps the job off everywhere except the server. On a machine
+without `SCHEDULED_UPDATE=on` in `.env` (a development machine), it only logs
+`Scheduled update is off on this machine` and changes nothing. Running the script by hand,
+without `--scheduled`, always updates.
+
+### Install on the server (cron)
+
+1. In the server's `.env`, add `SCHEDULED_UPDATE=on`.
+2. Run `crontab -e` as the user that runs Docker and add (with the real project path):
+
+   ```
+   # Lotto Max update, Sundays 16:00 UTC (11:00 in Toronto in winter, 12:00 in summer)
+   0 16 * * 0  /path/to/lottomaxgul/scripts/update_draws.sh --scheduled > /dev/null 2>&1
+   ```
+
+   The script writes its own log, so cron's output is discarded. The time is in the
+   server's time zone (usually UTC). Some cron versions (e.g. cronie) support
+   `CRON_TZ=America/Toronto` on the line above, then `0 11 * * 0` means 11:00 Toronto;
+   Debian and Ubuntu's cron ignore `CRON_TZ`.
+3. Test it once by hand: `scripts/update_draws.sh --scheduled`, then read the log.
+
+### Check it
+
+```bash
+tail -n 20 logs/update.log
+```
+
+A good run:
+
+```
+2026-12-30 00:36:58 EST Update started.
+...
+Imported 1299 draws from .../versions/14/lotto_max_draws.csv: 2 created, 0 updated, 1297 unchanged.
+...
+All checks passed.
+Update finished.
+2026-12-30 00:37:00 EST Done.
+```
+
+A failed run ends with `Update FAILED (exit code 1). See the lines above.` If a run was
+killed and `logs/update.lock` was left behind, the next run says `Another update is still
+running`; when no update is running, delete that folder.
 
 ## Files
 

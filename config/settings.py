@@ -91,10 +91,13 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# DATABASE_PATH (optional) points to another SQLite file, e.g. a copy for testing the
+# scheduled update. A relative path is relative to the project folder.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": BASE_DIR / os.environ.get("DATABASE_PATH",
+                                          "db.sqlite3"),
     }
 }
 

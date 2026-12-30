@@ -37,8 +37,10 @@ lottomaxgul/
 │       ├── urls.py         # page routes, mounted at / (IndexView)
 │       ├── management/commands/
 │       │   ├── import_kaggle.py    # download CSV + import (safe to run repeatedly)
+│       │   ├── update_draws.py     # download + import + validate + delete old versions
 │       │   └── validate_draws.py   # data validation
 │       └── tests/
+├── scripts/update_draws.sh # runs update_draws for cron (log, lock, --scheduled switch)
 ├── frontend/               # AngularJS app, served as static files
 │   ├── index.html          # shell page: the only Django template here (nav, ng-view, footer)
 │   ├── app.js              # module, constants (API_URL, ERAS), routes
@@ -126,6 +128,7 @@ docker compose up                          # http://localhost:8000
 docker compose run --rm web python manage.py migrate
 docker compose run --rm web python manage.py import_kaggle
 docker compose run --rm web python manage.py validate_draws
+docker compose run --rm web python manage.py update_draws   # later updates, in one step
 docker compose run --rm web python manage.py test
 ```
 

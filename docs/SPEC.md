@@ -212,17 +212,23 @@ Every page footer: attribution, unofficial notice, independence notice (see CLAU
   conditional probability for companions, why small samples mislead), with worked examples
   from the real draws; and a "How is this calculated?" panel on every statistics page
   (see "Explanation panels" below)
-- **Phase 5 — Automation**: weekly `import_kaggle` cron job (see below)
+- **Phase 5 — Automation**: `update_draws` and a weekly scheduled update for the server (see below)
 - **Phase 6 — Optional**: simulator, near-real-time updates from the Lottizen API, deployment (gunicorn, PostgreSQL, nginx in Docker)
 
-### Cron example (Phase 5)
+### Scheduled update (Phase 5)
 
-Run cron on the host and call into the container:
+`manage.py update_draws` downloads the newest dataset version (if any), imports it,
+validates it and deletes old downloaded versions. `scripts/update_draws.sh` wraps it for
+cron (log, lock, `PATH`) and, with `--scheduled`, only runs where `.env` has
+`SCHEDULED_UPDATE=on`, i.e. on the server. Lottizen updates weekly (Wednesday to Saturday,
+about 09:40 Toronto), so the job runs on Sundays:
 
 ```
-CRON_TZ=America/Toronto
-0 9 * * 0  cd /path/to/lottomaxgul && docker compose run --rm web python manage.py import_kaggle >> logs/import.log 2>&1
+0 16 * * 0  /path/to/lottomaxgul/scripts/update_draws.sh --scheduled > /dev/null 2>&1
 ```
+
+16:00 UTC is 11:00 (winter) or 12:00 (summer) in Toronto. Details in `docs/DATA.md`,
+"Scheduled update".
 
 ## Validation checks (`validate_draws`)
 
